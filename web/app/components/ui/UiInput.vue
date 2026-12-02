@@ -30,6 +30,8 @@
         :step="step"
         :min="min"
         :max="max"
+        :autocomplete="autocomplete || undefined"
+        :inputmode="inputmode || undefined"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="describedBy || undefined"
         class="w-full min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-text-primary placeholder-text-muted focus:outline-none"
@@ -89,6 +91,8 @@ interface Props {
   step?: string | number;
   min?: string | number;
   max?: string | number;
+  autocomplete?: string;
+  inputmode?: 'decimal' | 'email' | 'none' | 'numeric' | 'search' | 'tel' | 'text' | 'url';
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -106,6 +110,8 @@ const props = withDefaults(defineProps<Props>(), {
   step: undefined,
   min: undefined,
   max: undefined,
+  autocomplete: undefined,
+  inputmode: undefined,
 });
 
 defineEmits<{
