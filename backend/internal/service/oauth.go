@@ -44,6 +44,7 @@ type oauthUserStore interface {
 	GetByEmail(ctx context.Context, email string) (*domain.User, error)
 	Create(ctx context.Context, email, passwordHash, role, displayName string) (*domain.User, error)
 	GrantRole(ctx context.Context, id, role, source string) error
+	MarkEmailVerified(ctx context.Context, id string) error
 }
 
 // oauthLinkStore is the provider-link surface social login needs.
@@ -484,6 +485,13 @@ func (s *OAuthService) Callback(ctx context.Context, in OAuthCallbackInput) (*OA
 			}
 			return &OAuthCallbackResult{Provider: provider, Linked: true, Platform: platform}, nil
 		}
+		// The provider just verified this email (OIDC email_verified), so a
+		// returning link login also heals a legacy unverified flag.
+		if ident.EmailVerified {
+			if err := s.users.MarkEmailVerified(ctx, u.ID); err != nil {
+				return nil, err
+			}
+		}
 		code, err := s.issueExchangeCode(u.ID)
 		if err != nil {
 			return nil, err
@@ -539,6 +547,13 @@ func (s *OAuthService) Callback(ctx context.Context, in OAuthCallbackInput) (*OA
 	}
 	if _, err := s.links.Upsert(ctx, u.ID, provider, ident.UID, &email); err != nil {
 		return nil, err
+	}
+	// A provider-verified email (e.g. Google) counts as verified: without
+	// this, social signups can never clear EMAIL_NOT_VERIFIED gates.
+	if ident.EmailVerified {
+		if err := s.users.MarkEmailVerified(ctx, u.ID); err != nil {
+			return nil, err
+		}
 	}
 	code, err := s.issueExchangeCode(u.ID)
 	if err != nil {
