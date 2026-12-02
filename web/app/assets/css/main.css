@@ -11,6 +11,10 @@
  * No hardcoded color/px values outside this file and tailwind.config.js.
  */
 :root {
+  /* Dark-only app: tell the browser so NATIVE controls (select popups,
+     date pickers, scrollbars) render dark. Without this, expanded
+     <select> popups use a white menu (P0 2026-12-02: unreadable). */
+  color-scheme: dark;
   /* Surfaces (dark-first single theme) */
   --color-surface-0: #17161c;
   --color-surface-1: #1e1d24;
@@ -77,6 +81,12 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Fallback for browsers that ignore color-scheme on option menus. */
+select option {
+  background-color: var(--color-surface-2);
+  color: var(--color-text-primary);
 }
 
 /*
