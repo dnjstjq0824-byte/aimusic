@@ -30,7 +30,7 @@
       <ClientOnly>
         <RouterLink
           v-if="auth.isAuthenticated"
-          :to="localePath('/me/playlists')"
+          :to="'/me/playlists'"
           class="text-xs font-semibold text-brand-400 hover:underline"
         >
           {{ t('playlist.tabMine') }} →

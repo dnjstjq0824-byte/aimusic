@@ -24,7 +24,7 @@
       <p v-else class="rounded-xl border border-surface-border bg-surface-1 p-3 text-xs text-text-secondary">
         {{ t('track.comments.loginHint') }}
         <RouterLink
-          :to="localePath({ name: 'login', query: { redirect: route.fullPath } })"
+          :to="{ path: '/login', query: { redirect: route.fullPath } }"
           class="ml-1 font-bold text-brand-400 hover:underline"
         >
           {{ t('track.comments.loginCta') }}
@@ -86,7 +86,6 @@ const props = defineProps<{ trackId: string }>();
 
 const MAX = 1000;
 const { t } = useI18n();
-const localePath = useLocalePath();
 const route = useRoute();
 const auth = useAuthStore();
 const toast = useToast();

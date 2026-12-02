@@ -13,7 +13,7 @@
       >
         <h2 class="text-lg font-bold text-white">{{ t(card.titleKey) }}</h2>
         <p class="min-h-10 text-xs leading-relaxed text-text-secondary">{{ t(card.descKey) }}</p>
-        <NuxtLink :to="localePath(card.to)" class="mt-2 w-full">
+        <NuxtLink :to="card.to" class="mt-2 w-full">
           <UiButton variant="brand" size="md" full-width type="button">
             {{ t(card.ctaKey) }}
           </UiButton>
@@ -23,7 +23,7 @@
 
     <p class="mt-8 text-center text-xs text-text-secondary">
       {{ t('auth.signup.hasAccount') }}
-      <NuxtLink :to="localePath('/login')" class="font-medium text-brand-400 hover:underline">
+      <NuxtLink :to="'/login'" class="font-medium text-brand-400 hover:underline">
         {{ t('auth.signup.loginLink') }}
       </NuxtLink>
     </p>
@@ -36,7 +36,6 @@ import UiButton from '@/components/ui/UiButton.vue';
 import UiCard from '@/components/ui/UiCard.vue';
 
 const { t } = useI18n();
-const localePath = useLocalePath();
 
 // NOTE: card title/desc/cta keys resolve dynamically (invisible to
 // check-i18n usage scan — they are used, do not delete).

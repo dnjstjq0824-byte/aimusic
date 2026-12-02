@@ -333,6 +333,26 @@ async function sLocaleSwitch(page) {
   return 'ko -> en -> ko ok';
 }
 
+async function sSignupNav(page) {
+  // P0 regression (2026-12-02): localePath('') rendered href-less cards.
+  await gotoIdle(page, '/signup');
+  await expectVisible(page.getByRole('heading', { level: 1 }), 'signup h1');
+  const card = page.locator('main a[href="/signup/creator"]');
+  await expectVisible(card, 'creator card link');
+  await card.click();
+  await page.waitForURL(/\/signup\/creator/, { timeout: 10000 });
+  const back = page.locator('main a[href="/signup"]');
+  if (await back.count()) {
+    await back.first().click();
+    await page.waitForURL((u) => u.pathname === '/signup', { timeout: 10000 });
+  }
+  const login = page.locator('main a[href="/login"]').first();
+  await expectVisible(login, 'login link');
+  await login.click();
+  await page.waitForURL(/\/login/, { timeout: 10000 });
+  return 'signup cards + login link navigate';
+}
+
 async function sNotFound(page) {
   const res = await page.goto(WEB + '/no-such-page-xyz', { waitUntil: 'networkidle', timeout: 30000 });
   await page.waitForTimeout(600);
@@ -601,6 +621,7 @@ const PLAN = [
   ['guest', 'login-invalid', sLoginInvalid],
   ['guest', 'login-valid', sLoginValid],
   ['guest', 'locale-switch', sLocaleSwitch],
+  ['guest', 'signup-nav', sSignupNav],
   ['guest', 'not-found', sNotFound],
   ['guest', 'server-error', sServerError],
   ['listener', 'library-tabs', sLibraryTabs],

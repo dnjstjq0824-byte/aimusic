@@ -190,7 +190,6 @@ import BottomSheet from '@/components/ui/BottomSheet.vue';
 import TrackCard from '@/components/TrackCard.vue';
 import TrackRow from '@/components/TrackRow.vue';
 import ExploreFilters, { type ExploreFilterModel } from '@/components/explore/ExploreFilters.vue';
-const localePath = useLocalePath();
 
 const { t, te, locale } = useI18n();
 const route = useRoute();
@@ -394,7 +393,7 @@ function playAll(): void {
   if (tracks.value.length === 0) return;
   if (!auth.isAuthenticated) {
     toast.info(t('track.toastNeedLogin'));
-    void router.push(localePath({ name: 'login', query: { redirect: '/explore' } }));
+    void router.push({ path: '/login', query: { redirect: '/explore' } });
     return;
   }
   player.setQueue(tracks.value, tracks.value[0]?.id);

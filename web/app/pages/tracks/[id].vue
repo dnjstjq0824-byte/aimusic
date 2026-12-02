@@ -267,7 +267,7 @@
                 {{ t('track.licVideo') }}
               </li>
             </ul>
-            <RouterLink :to="localePath('/signup/business')">
+            <RouterLink :to="'/signup/business'">
               <UiButton variant="brand" size="sm" full-width>
                 {{ t('track.licCta') }}
               </UiButton>
@@ -707,7 +707,7 @@ async function downloadTrack(): Promise<void> {
 function requireLogin(): boolean {
   if (auth.isAuthenticated) return true;
   toast.info(t('track.toastNeedLogin'));
-  void router.push(localePath({ name: 'login', query: { redirect: route.fullPath } }));
+  void router.push({ path: '/login', query: { redirect: route.fullPath } });
   return false;
 }
 

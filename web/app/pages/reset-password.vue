@@ -32,7 +32,7 @@
           {{ t('auth.reset.submit') }}
         </UiButton>
         <div class="text-center">
-          <RouterLink :to="localePath('/login')" class="text-xs text-text-secondary hover:text-white hover:underline">
+          <RouterLink :to="'/login'" class="text-xs text-text-secondary hover:text-white hover:underline">
             {{ t('auth.common.backToLogin') }}
           </RouterLink>
         </div>
@@ -55,7 +55,6 @@ import UiInput from '@/components/ui/UiInput.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
 
 const { t } = useI18n();
-const localePath = useLocalePath();
 const route = useRoute();
 const router = useRouter();
 const toast = useToast();
@@ -81,7 +80,7 @@ async function submit(): Promise<void> {
   try {
     await authApi.confirmPasswordReset(token.value, newPassword.value);
     toast.success(t('auth.reset.success'));
-    await router.push(localePath('/login'));
+    await router.push('/login');
   } catch (err: unknown) {
     toast.error(apiError(err));
   } finally {

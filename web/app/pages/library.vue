@@ -40,14 +40,14 @@
       <div v-if="activeTab === 'playlists'" class="space-y-3">
         <div class="flex items-center justify-between gap-2">
           <p class="text-xs text-text-secondary" role="status">{{ t('playlist.metaTracks', { count: playlists.playlists.length }) }}</p>
-          <RouterLink :to="localePath('/me/playlists')" class="text-xs font-semibold text-brand-400 hover:underline">
+          <RouterLink :to="'/me/playlists'" class="text-xs font-semibold text-brand-400 hover:underline">
             {{ t('library.managePlaylists') }} →
           </RouterLink>
         </div>
         <div v-if="playlists.playlists.length === 0" class="py-10">
           <UiEmptyState :title="t('playlist.meEmptyT')" :description="t('playlist.meEmptyD')">
             <template #action>
-              <RouterLink :to="localePath('/me/playlists')">
+              <RouterLink :to="'/me/playlists'">
                 <UiButton variant="brand" size="sm">{{ t('playlist.meEmptyCta') }}</UiButton>
               </RouterLink>
             </template>

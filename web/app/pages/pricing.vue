@@ -91,7 +91,7 @@
             </div>
             <p class="mt-2 text-xs leading-relaxed text-text-secondary">{{ t('pricing.creatorFreeDesc') }}</p>
             <div class="mt-6 flex-1" />
-            <RouterLink :to="localePath('/signup/creator')">
+            <RouterLink :to="'/signup/creator'">
               <UiButton variant="secondary" size="md" full-width>{{ t('pricing.freeCta') }}</UiButton>
             </RouterLink>
           </UiCard>
@@ -301,10 +301,10 @@ function startCheckout(plan: BillingPlan): void {
   }
   if (!auth.isAuthenticated) {
     toast.info(t('pricing.needLogin'));
-    void router.push(localePath({ name: 'login', query: { redirect: `/checkout?plan=${plan.code}` } }));
+    void router.push({ path: '/login', query: { redirect: `/checkout?plan=${plan.code}` } });
     return;
   }
-  void router.push(localePath({ name: 'checkout', query: { plan: plan.code } }));
+  void router.push({ path: '/checkout', query: { plan: plan.code } });
 }
 
 onMounted(() => {

@@ -69,7 +69,7 @@
 
         <p class="text-center text-xs text-text-secondary">
           {{ t('auth.signup.hasAccount') }}
-          <RouterLink :to="localePath('/login')" class="font-medium text-brand-400 hover:underline">
+          <RouterLink :to="'/login'" class="font-medium text-brand-400 hover:underline">
             {{ t('auth.signup.loginLink') }}
           </RouterLink>
         </p>
@@ -130,7 +130,7 @@ async function submit(): Promise<void> {
     });
     trackEvent({ name: 'signup_completed', props: { type: 'listener' } });
     toast.success(t('auth.listener.success'));
-    await router.push(localePath('/login?registered=1'));
+    await router.push('/login?registered=1');
   } catch (err: unknown) {
     toast.error(apiError(err));
   } finally {

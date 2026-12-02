@@ -445,7 +445,7 @@ function playFrom(tr: Track): void {
 function requireLogin(): boolean {
   if (auth.isAuthenticated) return true;
   toast.info(t('playlist.toastNeedLogin'));
-  void router.push(localePath({ name: 'login', query: { redirect: route.fullPath } }));
+  void router.push({ path: '/login', query: { redirect: route.fullPath } });
   return false;
 }
 
@@ -529,7 +529,7 @@ async function submitDelete(): Promise<void> {
     await store.remove(playlist.value.id);
     toast.success(t('playlist.toastDeleted'));
     deleteOpen.value = false;
-    await router.replace(localePath('/me/playlists'));
+    await router.replace('/me/playlists');
   } catch (err: unknown) {
     toast.error(apiError(err));
   } finally {

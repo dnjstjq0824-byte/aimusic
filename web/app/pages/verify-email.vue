@@ -12,7 +12,7 @@
         <h2 class="text-lg font-bold text-white">{{ t('auth.verify.noTokenTitle') }}</h2>
         <p class="text-xs leading-relaxed text-text-secondary">{{ t('auth.verify.noTokenBody') }}</p>
         <div>
-          <RouterLink :to="localePath('/login')" class="text-xs text-text-secondary hover:text-white hover:underline">
+          <RouterLink :to="'/login'" class="text-xs text-text-secondary hover:text-white hover:underline">
             {{ t('auth.common.backToLogin') }}
           </RouterLink>
         </div>
@@ -35,7 +35,7 @@
           {{ t('auth.verify.resend') }}
         </UiButton>
         <div>
-          <RouterLink :to="localePath('/login')" class="text-xs text-text-secondary hover:text-white hover:underline">
+          <RouterLink :to="'/login'" class="text-xs text-text-secondary hover:text-white hover:underline">
             {{ t('auth.common.backToLogin') }}
           </RouterLink>
         </div>

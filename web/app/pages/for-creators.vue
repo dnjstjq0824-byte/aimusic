@@ -8,7 +8,7 @@
         {{ t('business.cHeroSub') }}
       </p>
       <div class="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row">
-        <RouterLink :to="localePath('/signup/creator')">
+        <RouterLink :to="'/signup/creator'">
           <UiButton variant="brand" size="md">{{ t('business.cCta1') }}</UiButton>
         </RouterLink>
         <RouterLink :to="localePath('/trust')">
@@ -31,7 +31,7 @@
       <UiCard class="p-6">
         <h2 class="text-lg font-bold text-white">{{ t('business.cPayT') }}</h2>
         <p class="mt-1 text-xs leading-relaxed text-text-secondary">{{ t('business.cPayD') }}</p>
-        <RouterLink :to="localePath('/signup/creator')" class="mt-3 inline-block text-xs font-bold text-brand-400 hover:underline">
+        <RouterLink :to="'/signup/creator'" class="mt-3 inline-block text-xs font-bold text-brand-400 hover:underline">
           {{ t('business.cCta1') }} →
         </RouterLink>
       </UiCard>

@@ -25,7 +25,7 @@
           {{ t('auth.forgot.sent') }}
         </p>
         <div class="text-center">
-          <RouterLink :to="localePath('/login')" class="text-xs text-text-secondary hover:text-white hover:underline">
+          <RouterLink :to="'/login'" class="text-xs text-text-secondary hover:text-white hover:underline">
             {{ t('auth.common.backToLogin') }}
           </RouterLink>
         </div>
@@ -46,7 +46,6 @@ import UiInput from '@/components/ui/UiInput.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
 
 const { t } = useI18n();
-const localePath = useLocalePath();
 const toast = useToast();
 const apiError = useApiError();
 

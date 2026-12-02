@@ -17,13 +17,12 @@ export function useTrackActions() {
   const toast = useToast();
   const router = useRouter();
   const route = useRoute();
-  const localePath = useLocalePath();
-  const { t } = useI18n();
+    const { t } = useI18n();
 
   function requireLogin(): boolean {
     if (auth.isAuthenticated) return true;
     toast.info(t('playlist.toastNeedLogin'));
-    void router.push(localePath({ name: 'login', query: { redirect: route.fullPath } }));
+    void router.push({ path: '/login', query: { redirect: route.fullPath } });
     return false;
   }
 

@@ -9,7 +9,7 @@
       {{ player.error }}
       <RouterLink
         v-if="player.errorCode === 'ERR_UNAUTHORIZED'"
-        :to="localePath({ name: 'login', query: { redirect: $route.fullPath } })"
+        :to="{ path: '/login', query: { redirect: $route.fullPath } }"
         class="ml-2 font-bold text-brand-400 hover:underline"
       >
         {{ t('player.loginLink') }}

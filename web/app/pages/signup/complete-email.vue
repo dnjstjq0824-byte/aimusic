@@ -12,14 +12,14 @@
       <div v-if="noToken" class="space-y-4 text-center">
         <h2 class="text-base font-bold text-white">{{ t('auth.completeEmail.noTokenTitle') }}</h2>
         <p class="text-xs leading-relaxed text-text-secondary">{{ t('auth.completeEmail.noTokenBody') }}</p>
-        <RouterLink :to="localePath('/login')">
+        <RouterLink :to="'/login'">
           <UiButton variant="brand" size="md" full-width>{{ t('auth.common.backToLogin') }}</UiButton>
         </RouterLink>
       </div>
       <div v-else-if="submittedEmail" class="space-y-4 text-center">
         <h2 class="text-base font-bold text-white">{{ t('auth.completeEmail.pendingTitle') }}</h2>
         <p class="text-xs leading-relaxed text-text-secondary">{{ t('auth.completeEmail.pendingBody', { email: submittedEmail }) }}</p>
-        <RouterLink :to="localePath('/login')">
+        <RouterLink :to="'/login'">
           <UiButton variant="brand" size="md" full-width>{{ t('auth.common.backToLogin') }}</UiButton>
         </RouterLink>
       </div>
@@ -37,7 +37,7 @@
           {{ t('auth.completeEmail.submit') }}
         </UiButton>
         <div class="text-center">
-          <RouterLink :to="localePath('/login')" class="text-xs text-text-secondary hover:text-white hover:underline">
+          <RouterLink :to="'/login'" class="text-xs text-text-secondary hover:text-white hover:underline">
             {{ t('auth.common.backToLogin') }}
           </RouterLink>
         </div>
@@ -59,7 +59,6 @@ import UiInput from '@/components/ui/UiInput.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
 
 const { t, locale } = useI18n();
-const localePath = useLocalePath();
 const route = useRoute();
 const apiError = useApiError();
 

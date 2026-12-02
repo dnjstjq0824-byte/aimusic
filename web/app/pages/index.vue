@@ -313,7 +313,7 @@
       <div class="relative">
         <h2 class="type-display text-4xl text-white sm:text-6xl">{{ t('home.ctaTitle') }}</h2>
         <RouterLink
-          :to="localePath(isAuthed ? '/explore' : '/signup')"
+          :to="isAuthed ? localePath('/explore') : '/signup'"
           class="mt-8 inline-flex min-h-[48px] items-center rounded-full bg-brand-500 px-7 text-base font-semibold text-on-brand transition-colors hover:bg-brand-400"
         >
           {{ isAuthed ? t('home.listenMore') : t('home.custListenerC') }}
