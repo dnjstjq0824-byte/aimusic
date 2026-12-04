@@ -135,6 +135,15 @@ export default defineNuxtConfig({
   nitro: {
     compressPublicAssets: process.env.NUXT_COMPRESS_PUBLIC_ASSETS === '1',
   },
+  experimental: {
+    // SWR route rules switch Nuxt into payload extraction: HTML and
+    // `_payload.json` are then cached as two separate SWR entries that expire
+    // independently. A fresh HTML hydrated with a stale payload re-renders the
+    // old data (a new upload shows, then vanishes; hydration mismatch). Inline
+    // payloads keep page + data one cache entry; client-side navigation then
+    // fetches live data instead of a cached payload.
+    payloadExtraction: false,
+  },
   routeRules: {
     // Local/node API origin (build-time env; the edge worker serves /api in prod).
     '/api/**': {
@@ -142,14 +151,16 @@ export default defineNuxtConfig({
     },
     // SEO §2: public pages SSR+SWR, everything else CSR. Query-based rules
     // (/explore?q noindex) land in S2 via page head.
-    '/': { ssr: true, swr: 600 },
-    '/explore': { swr: 600 },
+    // Lists that surface new uploads stay short; detail pages a bit longer
+    // (studio edits and takedowns must not linger for an hour).
+    '/': { ssr: true, swr: 120 },
+    '/explore': { swr: 60 },
     '/explore/**': { swr: 600 },
     '/charts': { swr: 600 },
     '/playlists': { swr: 600 },
-    '/playlists/**': { swr: 3600 },
-    '/tracks/**': { swr: 3600 },
-    '/creators/**': { swr: 3600 },
+    '/playlists/**': { swr: 300 },
+    '/tracks/**': { swr: 600 },
+    '/creators/**': { swr: 300 },
     '/certificate/**': { swr: 3600 },
     '/legal/**': { swr: 86400 },
     '/business': { swr: 600 },
@@ -164,7 +175,7 @@ export default defineNuxtConfig({
     '/contact': { swr: 3600 },
     '/models': { swr: 3600 },
     '/models/**': { swr: 3600 },
-    '/creators': { swr: 600 },
+    '/creators': { swr: 300 },
     '/certificate': { swr: 3600 },
     '/embed/**': { swr: 3600, robots: 'noindex, follow' },
     '/login': { ssr: false, robots: 'noindex, follow' },
