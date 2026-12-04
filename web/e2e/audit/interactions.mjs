@@ -420,6 +420,76 @@ async function sAddToPlaylist(page) {
   return 'add-to-playlist open/close ok';
 }
 
+// Drag a handle onto another row: real touch (CDP touch events -> pointer
+// events with touch-action honoured) on touch viewports, mouse otherwise.
+async function dragHandle(page, vk, handle, target) {
+  const a = await handle.boundingBox();
+  const b = await target.boundingBox();
+  if (!a || !b) throw new Error('drag: handle/target not laid out');
+  const from = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
+  const to = { x: from.x, y: b.y + b.height / 2 };
+  const steps = 8;
+  if (vk === 'm390') {
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, p) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y, id: 1 }] : [] });
+    await touch('touchStart', from);
+    for (let i = 1; i <= steps; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await touch('touchMove', { x: from.x, y: from.y + ((to.y - from.y) * i) / steps });
+    }
+    await touch('touchEnd');
+    await cdp.detach();
+  } else {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps });
+    await page.mouse.up();
+  }
+}
+
+async function sPlaylistReorder(page, _bag, vk) {
+  const token = auth.roles.listener.accessToken;
+  const list = await api('GET', '/tracks?limit=6', token);
+  const ids = (list.json?.data?.items ?? []).map((t) => t.id).slice(0, 3);
+  if (ids.length < 3) throw new Error(`need 3 tracks, have ${ids.length}`);
+  const created = await api('POST', '/playlists', token, { title: `Audit reorder ${Date.now().toString(36)}` });
+  const plId = created.json?.data?.id;
+  if (!plId) throw new Error(`create playlist ${created.status}`);
+  for (const id of ids) {
+    // eslint-disable-next-line no-await-in-loop
+    await api('POST', `/playlists/${plId}/tracks`, token, { trackId: id });
+  }
+  const order = async () =>
+    ((await api('GET', `/playlists/${plId}/tracks`, token)).json?.data?.items ?? (await api('GET', `/playlists/${plId}/tracks`, token)).json?.data ?? [])
+      .map((e) => e.trackId ?? e.track?.id);
+
+  await gotoIdle(page, `/playlists/${plId}`);
+  const rows = page.locator('[data-reorder-group="playlist"] [data-reorder-index]');
+  await expectVisible(rows.nth(2), 'third playlist row');
+  // Row 0's handle onto row 2 -> [b, c, a].
+  await dragHandle(page, vk, rows.nth(0).locator('span[aria-label]').first(), rows.nth(2));
+  await expectVisible(page.getByText(L.playlist.toastReordered).first(), 'reordered toast');
+  const after = await order();
+  const want = [ids[1], ids[2], ids[0]];
+  if (after.join() !== want.join()) throw new Error(`server order ${after.join()} != ${want.join()}`);
+
+  // Queue drawer: play all, open queue, drag the last entry to the top.
+  await page.getByRole('button', { name: L.playlist.playAll }).first().click();
+  await page.waitForTimeout(800);
+  await page.getByRole('button', { name: /대기열|queue/i }).locator('visible=true').first().click();
+  const q = page.locator('[data-reorder-group="queue"] [data-reorder-index]');
+  await expectVisible(q.nth(2), 'third queue row');
+  const lastTitle = (await q.nth(2).getByRole('button').first().getAttribute('aria-label')) ?? '';
+  await dragHandle(page, vk, q.nth(2).locator('span[aria-label]').first(), q.nth(0));
+  await page.waitForTimeout(300);
+  const firstTitle = (await q.nth(0).getByRole('button').first().getAttribute('aria-label')) ?? '';
+  if (!lastTitle || firstTitle !== lastTitle) throw new Error(`queue top "${firstTitle}" != dragged "${lastTitle}"`);
+  await page.keyboard.press('Escape');
+  await api('DELETE', `/playlists/${plId}`, token);
+  return `${vk === 'm390' ? 'touch' : 'mouse'} drag: playlist saved [b,c,a] + queue last->top`;
+}
+
 async function sLikeToggle(page) {
   await gotoIdle(page, `/tracks/${auth.ids.track}`);
   const like = page.getByRole('button', { name: L.library.likeAria });
@@ -665,6 +735,7 @@ const PLAN = [
   ['listener', 'library-tabs', sLibraryTabs],
   ['listener', 'playlist-create', sPlaylistCreate],
   ['listener', 'add-to-playlist', sAddToPlaylist],
+  ['listener', 'playlist-reorder', sPlaylistReorder],
   ['listener', 'like-toggle', sLikeToggle],
   ['listener', 'comments', sComments],
   ['guest', 'charts-tabs', sChartsTabs],
