@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <RouterLink
-      :to="localePath('/account')"
+      :to="'/account'"
       class="inline-flex min-h-11 items-center text-sm font-semibold text-text-secondary hover:text-white md:hidden"
     >
       <span aria-hidden="true" class="mr-1">‹</span>
@@ -38,7 +38,7 @@
           </form>
         </UiCard>
         <p class="mt-4 text-xs text-text-secondary">
-          <RouterLink :to="localePath('/account/privacy')" class="underline hover:text-white">
+          <RouterLink :to="'/account/privacy'" class="underline hover:text-white">
             {{ t('account.pfDeleteLink') }}
           </RouterLink>
         </p>
@@ -64,7 +64,6 @@ import UiPageHeader from '@/components/ui/UiPageHeader.vue';
 const NICKNAME_MAX = 30;
 
 const { t } = useI18n();
-const localePath = useLocalePath();
 const auth = useAuthStore();
 const toast = useToast();
 const apiError = useApiError();

@@ -165,9 +165,12 @@ export const usePartnerUploadStore = defineStore('partnerUpload', () => {
   const canLeaveStep1 = computed(() => file.value !== null);
   const step2Blocked = computed(() => instantBlockReason.value !== null || gate12.value !== 'pass' || !grant.value);
   const step3Blocked = computed(() => title.value.trim().length === 0 || collectiveTrust.value !== 'NONE');
+  // P0 (2026-12-02): stagedKey is produced BY submit (part 1 upload), so
+  // requiring it here deadlocked the button. The true precondition is a
+  // passed pre-check grant; submit uploads first, then finalizes.
   const canFinalize = computed(
     () =>
-      stagedKey.value !== null &&
+      grant.value !== null &&
       title.value.trim().length > 0 &&
       collectiveTrust.value === 'NONE' &&
       declaresOwnership.value &&

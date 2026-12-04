@@ -14,6 +14,7 @@ const finalizeMock = vi.mocked(partnerApi.finalize);
 
 function readyStore() {
   const s = usePartnerUploadStore();
+  s.grant = { eligible: true, stagingKey: 'k', uploadUrl: 'u', expiresInSecs: 1 };
   s.stagedKey = 'staging/p/abc/f.wav';
   s.title = 'T';
   s.provider = 'SUNO';
@@ -65,6 +66,20 @@ describe('partnerUploadStore ownership declarations', () => {
     s.reset();
     expect(s.aiCreditParts).toEqual([]);
     expect(s.humanContributionTypes).toEqual([]);
+  });
+
+  it('enables submit once pre-check passes (staging happens on submit)', () => {
+    const s = usePartnerUploadStore();
+    s.grant = { eligible: true, stagingKey: 'k', uploadUrl: 'u', expiresInSecs: 1 };
+    s.title = 'T';
+    s.declaresOwnership = true;
+    s.declaresNoVoiceClone = true;
+    s.declaresTrainingConsent = true;
+    s.agreesCommercialTerms = true;
+    expect(s.stagedKey).toBeNull();
+    expect(s.canFinalize).toBe(true);
+    s.grant = null;
+    expect(s.canFinalize).toBe(false);
   });
 
   it('gates the R9 4-step flow (file -> precheck -> metadata -> review)', () => {

@@ -31,6 +31,7 @@ type fakeOAuthUsers struct {
 	byID     map[string]*domain.User
 	byEmail  map[string]*domain.User
 	created  []*domain.User
+	verified []string
 	emailErr error
 }
 
@@ -66,6 +67,15 @@ func (f *fakeOAuthUsers) Create(_ context.Context, email, hash, role, displayNam
 }
 
 func (f *fakeOAuthUsers) GrantRole(_ context.Context, _, _, _ string) error { return nil }
+
+func (f *fakeOAuthUsers) MarkEmailVerified(_ context.Context, id string) error {
+	f.verified = append(f.verified, id)
+	now := time.Now()
+	if u, ok := f.byID[id]; ok {
+		u.EmailVerifiedAt = &now
+	}
+	return nil
+}
 
 type fakeOAuthLinks struct {
 	byUID  map[string]*domain.OAuthAccount
@@ -448,6 +458,31 @@ func TestOAuthGoogleNewUser(t *testing.T) {
 	}
 	if u2.ID != u.ID || tokens2.AccessToken == "" || len(fx.users.created) != 1 {
 		t.Fatalf("re-login mismatch: %+v created=%d", u2, len(fx.users.created))
+	}
+}
+
+func TestOAuthVerifiedEmailMarksAccount(t *testing.T) {
+	fx := oauthTestService(t)
+	fx.world.setUserinfo("GOOGLE", `{"sub":"g-v1","email":"v@example.com","email_verified":true,"name":"V"}`)
+	st := startFor(t, fx, "GOOGLE", "")
+	if _, err := fx.s.Callback(context.Background(), cbInput(st, "GOOGLE", "code-v")); err != nil {
+		t.Fatalf("callback: %v", err)
+	}
+	if len(fx.users.verified) != 1 || fx.users.verified[0] != "u-new" {
+		t.Fatalf("verified = %v", fx.users.verified)
+	}
+	if fx.users.byID["u-new"].EmailVerifiedAt == nil {
+		t.Fatalf("EmailVerifiedAt not stamped")
+	}
+	// Unverified provider email: account still created, but never auto-verified.
+	fx2 := oauthTestService(t)
+	fx2.world.setUserinfo("GOOGLE", `{"sub":"g-v2","email":"x@example.com","email_verified":false,"name":"X"}`)
+	st2 := startFor(t, fx2, "GOOGLE", "")
+	if _, err := fx2.s.Callback(context.Background(), cbInput(st2, "GOOGLE", "code-x")); err != nil {
+		t.Fatalf("callback: %v", err)
+	}
+	if len(fx2.users.verified) != 0 {
+		t.Fatalf("unverified identity marked: %v", fx2.users.verified)
 	}
 }
 

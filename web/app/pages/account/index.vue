@@ -13,14 +13,13 @@ import AccountNav from '@/components/account/AccountNav.vue';
 import UiPageHeader from '@/components/ui/UiPageHeader.vue';
 
 const { t } = useI18n();
-const localePath = useLocalePath();
 const router = useRouter();
 
 // Desktop goes straight to the first section; mobile/tablet-portrait keeps
 // this list screen and each section links back here (UI §2.3).
 onMounted(() => {
   if (window.matchMedia('(min-width: 768px)').matches) {
-    void router.replace(localePath('/account/profile'));
+    void router.replace('/account/profile');
   }
 });
 </script>

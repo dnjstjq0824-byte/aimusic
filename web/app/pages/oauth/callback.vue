@@ -5,7 +5,7 @@
       <div v-if="failed" class="space-y-4">
         <h1 class="text-xl font-semibold text-white">{{ t('auth.oauth.failedTitle') }}</h1>
         <UiErrorBanner :message="error" />
-        <RouterLink :to="localePath('/login')">
+        <RouterLink :to="'/login'">
           <UiButton variant="brand" size="md">{{ t('auth.oauth.back') }}</UiButton>
         </RouterLink>
       </div>

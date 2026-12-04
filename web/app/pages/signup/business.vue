@@ -197,7 +197,7 @@ async function nextOrSubmit(): Promise<void> {
     });
     trackEvent({ name: 'signup_completed', props: { type: 'business' } });
     toast.success(t('auth.business.success'));
-    await router.push(localePath('/login?registered=1'));
+    await router.push('/login?registered=1');
   } catch (err: unknown) {
     toast.error(apiError(err));
   } finally {

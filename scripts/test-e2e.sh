@@ -79,6 +79,11 @@
 #        triggers, AVIBE policy row, multilingual guard (ko/en/ja/th 400 +
 #        strike rows), seed/modelVersion pins (201 + readback + bad seed
 #        400), AVIBE self-declared pre-check 403, tracks.origin default
+#   T23  studio track edit + withdraw (PATCH/DELETE /partner/tracks/:id):
+#        owned patch 200 + normalization, bounds 400 (genre 41/mood 33/
+#        9 moods/lyrics 10001), foreign 403, missing 404, malformed 400,
+#        guest 401, withdraw 200 + TAKEN_DOWN + idempotent re-delete,
+#        post-withdraw edit 403 ERR_NOT_STREAMABLE
 #
 # Tooling: curl (API + presigned PUT + HLS GET), psql (state assertions), redis-cli (queue depth).
 # Does NOT require docker itself; the stack must already be up (see scripts/start-local.sh).
@@ -200,6 +205,15 @@ api() {
   fi
   local code=""
   code="$(curl "${args[@]}" 2>"$TMP_DIR/curl.err" || echo "000")"
+  # Transport-only retry: a "000" means curl never reached the API
+  # (Docker host-gateway hiccup on Windows runners). App failures always
+  # carry a real HTTP status and never retry. One retry, then report.
+  case "$code" in
+    000*)
+      sleep 2
+      code="$(curl "${args[@]}" 2>"$TMP_DIR/curl.err" || echo "000")"
+      ;;
+  esac
   touch "$BODY"
   printf '%s' "$code"
 }
@@ -412,11 +426,23 @@ consent_all_required() {
 import json, os, urllib.request
 api, tok = os.environ["API_URL"], os.environ["API_TOKEN"]
 def call(method, path, data=None):
-    req = urllib.request.Request(api + path, method=method,
-        data=json.dumps(data).encode() if data is not None else None,
-        headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return r.status, json.load(r)
+    # Transport-only retry (Docker host-gateway hiccup): HTTP errors
+    # propagate, but a dead network retries instead of killing the run.
+    last = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(api + path, method=method,
+                data=json.dumps(data).encode() if data is not None else None,
+                headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError:
+            raise
+        except Exception as e:
+            last = e
+            if attempt < 2:
+                __import__("time").sleep(2)
+    raise last
 _, pending = call("GET", "/legal/consents/pending")
 n = 0
 for t in pending.get("data", []):
@@ -2132,6 +2158,67 @@ assert_status "T22 AVIBE self-declared pre-check -> 403" "403" "$code"
 assert_contains "T22 AVIBE gate message" "similarity and watermark" "$(cat "$BODY")"
 origin_def="$(psql_q "SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='tracks' AND column_name='origin';" | tr -d ' \r\n')"
 assert_contains "T22 tracks.origin default" "EXTERNAL_AI" "$origin_def"
+
+section "T23 studio track edit + withdraw (PATCH/DELETE /partner/tracks/:id)"
+# Fresh partner C: PB is SUSPENDED by T10, PA owns shared fixtures.
+T23C_EMAIL="e2e-t23c-$STAMP@example.com"
+code="$(register_partner "$T23C_EMAIL" "E2E-T23C-Music")"
+assert_status "T23 register partnerC" "201" "$code"
+T23C_USER_ID="$(jget "data.user.id")"
+T23C_PARTNER_ID="$(jget "data.partner.id")"
+auth_cooldown
+code="$(api POST "/auth/login" "" "{\"email\":\"$T23C_EMAIL\",\"password\":\"$PW\"}")"
+assert_status "T23 login partnerC" "200" "$code"
+T23C_TOKEN="$(jget "data.tokens.accessToken")"
+consented="$(consent_all_required "$T23C_TOKEN")"
+if [ "$consented" -ge 1 ] 2>/dev/null; then pass "T23 consented $consented required terms"; else fail "T23 consent bootstrap consented=$consented"; fi
+T23_SFX="$(printf '%s' "$STAMP" | tr -d '-' | tail -c 6)"
+T23_TID="$(psql_q "INSERT INTO tracks (partner_id,title,short_id,slug,genre,mood_tags,original_object_key,ai_provider,ai_generated,status,play_count) VALUES ('$T23C_PARTNER_ID'::uuid,'E2E T23 Edit Me','W${T23_SFX}1','e2e-t23-edit-me','electronic','{focus}','staging/t23/1.wav','SUNO',TRUE,'READY',0) RETURNING id::text;" | tr -d ' \r\n')"
+# PATCH happy path + normalization (trim, case-insensitive dedupe).
+code="$(api PATCH "/partner/tracks/$T23_TID" "$T23C_TOKEN" '{"genre":"ambient","moodTags":["chill"," night ","CHILL"],"lyrics":"la la","isPromptPublic":true}')"
+assert_status "T23 patch own -> 200" "200" "$code"
+assert_contains "T23 genre updated" '"genre":"ambient"' "$(cat "$BODY")"
+assert_contains "T23 moods normalized" '"moodTags":["chill","night"]' "$(cat "$BODY")"
+assert_contains "T23 prompt flag" '"isPromptPublic":true' "$(cat "$BODY")"
+# PATCH validation bounds (genre 40 / mood 32 / moods 8 / lyrics 10000).
+G41="$(python3 -c "print('g'*41)")"
+code="$(api PATCH "/partner/tracks/$T23_TID" "$T23C_TOKEN" "{\"genre\":\"$G41\"}")"
+assert_status "T23 patch genre 41 -> 400" "400" "$code"
+M33="$(python3 -c "print('m'*33)")"
+code="$(api PATCH "/partner/tracks/$T23_TID" "$T23C_TOKEN" "{\"moodTags\":[\"$M33\"]}")"
+assert_status "T23 patch mood 33 -> 400" "400" "$code"
+code="$(api PATCH "/partner/tracks/$T23_TID" "$T23C_TOKEN" '{"moodTags":["a","b","c","d","e","f","g","h","i"]}')"
+assert_status "T23 patch 9 moods -> 400" "400" "$code"
+L10001="$(python3 -c "print('l'*10001)")"
+code="$(api PATCH "/partner/tracks/$T23_TID" "$T23C_TOKEN" "{\"lyrics\":\"$L10001\"}")"
+assert_status "T23 patch lyrics 10001 -> 400" "400" "$code"
+# PATCH guards: foreign 403, missing 404, malformed 400, guest 401.
+code="$(api PATCH "/partner/tracks/$T14_T1" "$T23C_TOKEN" '{"genre":"x"}')"
+assert_status "T23 patch foreign -> 403" "403" "$code"
+code="$(api PATCH "/partner/tracks/00000000-0000-0000-0000-000000000000" "$T23C_TOKEN" '{"genre":"x"}')"
+assert_status "T23 patch missing -> 404" "404" "$code"
+code="$(api PATCH "/partner/tracks/not-a-uuid" "$T23C_TOKEN" '{"genre":"x"}')"
+assert_status "T23 patch malformed -> 400" "400" "$code"
+code="$(api PATCH "/partner/tracks/$T23_TID" "" '{"genre":"x"}')"
+assert_status "T23 patch guest -> 401" "401" "$code"
+# DELETE guards before the destructive step.
+code="$(api DELETE "/partner/tracks/$T14_T1" "$T23C_TOKEN" "")"
+assert_status "T23 delete foreign -> 403" "403" "$code"
+code="$(api DELETE "/partner/tracks/00000000-0000-0000-0000-000000000000" "$T23C_TOKEN" "")"
+assert_status "T23 delete missing -> 404" "404" "$code"
+code="$(api DELETE "/partner/tracks/$T23_TID" "" "")"
+assert_status "T23 delete guest -> 401" "401" "$code"
+# DELETE happy path + idempotency + post-withdraw edit block.
+code="$(api DELETE "/partner/tracks/$T23_TID" "$T23C_TOKEN" "")"
+assert_status "T23 delete own -> 200" "200" "$code"
+assert_contains "T23 delete flag" '"deleted":true' "$(cat "$BODY")"
+T23_STATUS="$(psql_q "SELECT status FROM tracks WHERE id='$T23_TID'::uuid;" | tr -d ' \r\n')"
+assert_contains "T23 status TAKEN_DOWN" "TAKEN_DOWN" "$T23_STATUS"
+code="$(api DELETE "/partner/tracks/$T23_TID" "$T23C_TOKEN" "")"
+assert_status "T23 delete again -> 200 idempotent" "200" "$code"
+code="$(api PATCH "/partner/tracks/$T23_TID" "$T23C_TOKEN" '{"genre":"x"}')"
+assert_status "T23 patch withdrawn -> 403" "403" "$code"
+assert_contains "T23 withdrawn code" "ERR_NOT_STREAMABLE" "$(cat "$BODY")"
 
 section "Summary"
 qdepth_final="$(redis_q LLEN transcode:queue 2>/dev/null | tr -d '\r\n')"

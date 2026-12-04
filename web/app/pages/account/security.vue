@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <RouterLink
-      :to="localePath('/account')"
+      :to="'/account'"
       class="inline-flex min-h-11 items-center text-sm font-semibold text-text-secondary hover:text-white md:hidden"
     >
       <span aria-hidden="true" class="mr-1">‹</span>
@@ -158,7 +158,6 @@ import UiInput from '@/components/ui/UiInput.vue';
 import UiPageHeader from '@/components/ui/UiPageHeader.vue';
 
 const { t } = useI18n();
-const localePath = useLocalePath();
 const auth = useAuthStore();
 const router = useRouter();
 const route = useRoute();

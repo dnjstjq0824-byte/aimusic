@@ -52,7 +52,7 @@
         <UiButton variant="secondary" size="sm" disabled :title="t('studio.create.v2.variationSoon')">
           {{ t('studio.create.v2.stemsCta') }}
         </UiButton>
-        <RouterLink v-if="lastJob?.status === 'SUCCEEDED'" :to="localePath('/studio/upload')">
+        <RouterLink v-if="lastJob?.status === 'SUCCEEDED'" :to="'/studio/upload'">
           <UiButton variant="ghost" size="sm">{{ t('studio.create.v2.certCta') }}</UiButton>
         </RouterLink>
       </div>
@@ -210,7 +210,6 @@ import UiSkeleton from '@/components/ui/UiSkeleton.vue';
 import UiTextarea from '@/components/ui/UiTextarea.vue';
 
 const { t, te, locale } = useI18n();
-const localePath = useLocalePath();
 const toast = useToast();
 const apiError = useApiError();
 

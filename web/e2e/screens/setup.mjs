@@ -111,8 +111,41 @@ admin.tokens = relogin.json.data.tokens;
 // Resolve dynamic ids from real local data.
 const tracks = await api('GET', '/tracks?limit=50', listener.tokens.accessToken);
 const items = tracks.json?.data?.items ?? tracks.json?.data ?? [];
-const ready = items.find((t) => t.status === 'READY') ?? items[0];
+// Prefer a READY track whose HLS objects really exist: psql-inserted
+// fixtures (T14/T20) are READY but have no HLS, and bucket wipes orphan
+// older SUCCEEDED jobs — either turns player evidence into 404 noise.
+function s3info() {
+  let port = '4566';
+  let bucket = 'local-hls';
+  try {
+    for (const line of fs.readFileSync(path.join(ROOT, '.env'), 'utf8').split('\n')) {
+      const m = line.match(/^(S3_PORT|S3_PUBLIC_HLS_BUCKET)=(.*)$/);
+      if (m?.[1] === 'S3_PORT') port = m[2].trim() || port;
+      if (m?.[1] === 'S3_PUBLIC_HLS_BUCKET') bucket = m[2].trim() || bucket;
+    }
+  } catch { /* defaults */ }
+  return { port, bucket };
+}
+async function hasHls(trackId, prefix) {
+  const jobs = psql(`SELECT COUNT(*) FROM transcoding_jobs WHERE track_id='${trackId}'::uuid AND status='SUCCEEDED';`);
+  if (jobs === '0') return false;
+  const { port, bucket } = s3info();
+  const key = `${String(prefix || `hls/${trackId}`).replace(/^\/+|\/+$/g, '')}/master.m3u8`;
+  try {
+    const res = await fetch(`http://localhost:${port}/${bucket}/${key}`, { method: 'HEAD' });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+let ready = null;
+for (const t of items.filter((c) => c.status === 'READY')) {
+  const prefix = psql(`SELECT COALESCE(hls_prefix,'') FROM tracks WHERE id='${t.id}'::uuid;`);
+  if (await hasHls(t.id, prefix)) { ready = t; break; }
+}
+ready = ready ?? items.find((t) => t.status === 'READY') ?? items[0];
 if (!ready) throw new Error('no tracks in local DB');
+console.log(`track pick: ${ready.slug ?? ''}-${ready.shortId ?? ''} (${ready.title ?? ''})`);
 const pl = await api('POST', '/playlists', listener.tokens.accessToken, { title: `Harness Pub ${STAMP}`, isPublic: true });
 if (![200, 201].includes(pl.status)) throw new Error(`playlist create: ${pl.status}`);
 const cert = psql('SELECT cert_number FROM track_certificates LIMIT 1;');

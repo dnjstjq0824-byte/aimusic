@@ -1,0 +1,947 @@
+[
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "home-search",
+  "ok": true,
+  "detail": "landed /explore?q=wave",
+  "ms": 6351,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "tabbar",
+  "ok": true,
+  "detail": "tabbar hidden on desktop ok",
+  "ms": 2309,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "explore",
+  "ok": true,
+  "detail": "q+sort ok (/explore -> /explore)",
+  "ms": 4315,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "playlist-tabs",
+  "ok": true,
+  "detail": "tabs switch ok",
+  "ms": 2933,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "track-menu",
+  "ok": true,
+  "detail": "4 menu items, esc-close ok",
+  "ms": 3199,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "login-invalid",
+  "ok": true,
+  "detail": "invalid login shows alert",
+  "ms": 2582,
+  "hScroll": false,
+  "consoleErrs": [
+   "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "bad": [
+   "401 http://localhost:15173/api/v1/auth/login"
+  ],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "login-valid",
+  "ok": true,
+  "detail": "login -> menu -> logout ok",
+  "ms": 3964,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "locale-switch",
+  "ok": true,
+  "detail": "ko -> en -> ko ok",
+  "ms": 3379,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "not-found",
+  "ok": true,
+  "detail": "404 renders (status 404)",
+  "ms": 1949,
+  "hScroll": false,
+  "consoleErrs": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "bad": [
+   "404 http://localhost:15173/no-such-page-xyz"
+  ],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "server-error",
+  "ok": true,
+  "detail": "500 renders",
+  "ms": 2038,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "listener",
+  "name": "library-tabs",
+  "ok": true,
+  "detail": "5 tabs clicked",
+  "ms": 5196,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "listener",
+  "name": "playlist-create",
+  "ok": true,
+  "detail": "created \"Audit mx5svm1l\"",
+  "ms": 5516,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "listener",
+  "name": "add-to-playlist",
+  "ok": true,
+  "detail": "add-to-playlist open/close ok",
+  "ms": 2776,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "listener",
+  "name": "like-toggle",
+  "ok": true,
+  "detail": "like false -> true -> reverted",
+  "ms": 3938,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "listener",
+  "name": "comments",
+  "ok": true,
+  "detail": "comment post + delete ok",
+  "ms": 3546,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "charts-tabs",
+  "ok": true,
+  "detail": "4 chart tabs ok",
+  "ms": 4600,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "listener",
+  "name": "player-flow",
+  "ok": true,
+  "detail": "expand/tabs/close + queue open/close ok",
+  "ms": 4883,
+  "hScroll": false,
+  "consoleErrs": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "bad": [
+   "404 http://localhost:15173/api/v1/playback/state/229dfda7-d1d3-4bb8-8bc5-414729bb4bad"
+  ],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "listener",
+  "name": "profile-save",
+  "ok": true,
+  "detail": "nickname saved+reverted (toast: true)",
+  "ms": 5605,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "listener",
+  "name": "checkout",
+  "ok": true,
+  "detail": "checkout renders standby",
+  "ms": 4783,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "guest",
+  "name": "admin-guard",
+  "ok": true,
+  "detail": "guest /admin -> /login",
+  "ms": 2951,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "admin",
+  "name": "admin-dashboard",
+  "ok": true,
+  "detail": "dashboard renders (31 blocks)",
+  "ms": 3574,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "admin",
+  "name": "admin-reviews",
+  "ok": true,
+  "detail": "reviews search + no pager (few rows)",
+  "ms": 3953,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "admin",
+  "name": "admin-users",
+  "ok": true,
+  "detail": "users search ok",
+  "ms": 4887,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "admin",
+  "name": "inquiry-roundtrip",
+  "ok": true,
+  "detail": "inquiry audit-mx5swos3@local.test listed + status click ok",
+  "ms": 3262,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "d1440",
+  "role": "creator",
+  "name": "studio",
+  "ok": true,
+  "detail": "studio dashboard/catalog/upload ok",
+  "ms": 7554,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": [
+   "http://localhost:15173/api/v1/events",
+   "http://localhost:15173/api/v1/events"
+  ]
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "home-search",
+  "ok": true,
+  "detail": "landed /explore?q=wave",
+  "ms": 2874,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "tabbar",
+  "ok": true,
+  "detail": "tabbar explore ok",
+  "ms": 2684,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "explore",
+  "ok": true,
+  "detail": "q+sort ok (/explore -> /explore)",
+  "ms": 4621,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "playlist-tabs",
+  "ok": true,
+  "detail": "tabs switch ok",
+  "ms": 3199,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "track-menu",
+  "ok": true,
+  "detail": "4 menu items, esc-close ok",
+  "ms": 2906,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "login-invalid",
+  "ok": true,
+  "detail": "invalid login shows alert",
+  "ms": 2223,
+  "hScroll": false,
+  "consoleErrs": [
+   "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "bad": [
+   "401 http://localhost:15173/api/v1/auth/login"
+  ],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "login-valid",
+  "ok": true,
+  "detail": "login -> menu -> logout ok",
+  "ms": 3865,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "locale-switch",
+  "ok": true,
+  "detail": "ko -> en -> ko ok",
+  "ms": 3083,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "not-found",
+  "ok": true,
+  "detail": "404 renders (status 404)",
+  "ms": 1912,
+  "hScroll": false,
+  "consoleErrs": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "bad": [
+   "404 http://localhost:15173/no-such-page-xyz"
+  ],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "server-error",
+  "ok": true,
+  "detail": "500 renders",
+  "ms": 1904,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "listener",
+  "name": "library-tabs",
+  "ok": true,
+  "detail": "5 tabs clicked",
+  "ms": 5417,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "listener",
+  "name": "playlist-create",
+  "ok": true,
+  "detail": "created \"Audit mx5sxthe\"",
+  "ms": 5000,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "listener",
+  "name": "add-to-playlist",
+  "ok": true,
+  "detail": "add-to-playlist open/close ok",
+  "ms": 3008,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "listener",
+  "name": "like-toggle",
+  "ok": true,
+  "detail": "like false -> true -> reverted",
+  "ms": 3877,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "listener",
+  "name": "comments",
+  "ok": true,
+  "detail": "comment post + delete ok",
+  "ms": 3547,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "charts-tabs",
+  "ok": true,
+  "detail": "4 chart tabs ok",
+  "ms": 4659,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "listener",
+  "name": "player-flow",
+  "ok": true,
+  "detail": "expand/tabs/close + queue open/close ok",
+  "ms": 4314,
+  "hScroll": false,
+  "consoleErrs": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "bad": [
+   "404 http://localhost:15173/api/v1/playback/state/229dfda7-d1d3-4bb8-8bc5-414729bb4bad"
+  ],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "listener",
+  "name": "profile-save",
+  "ok": true,
+  "detail": "nickname saved+reverted (toast: true)",
+  "ms": 4739,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "listener",
+  "name": "checkout",
+  "ok": true,
+  "detail": "checkout renders standby",
+  "ms": 3837,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "guest",
+  "name": "admin-guard",
+  "ok": true,
+  "detail": "guest /admin -> /login",
+  "ms": 2590,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "admin",
+  "name": "admin-dashboard",
+  "ok": true,
+  "detail": "dashboard renders (31 blocks)",
+  "ms": 2248,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "admin",
+  "name": "admin-reviews",
+  "ok": true,
+  "detail": "reviews search + no pager (few rows)",
+  "ms": 3915,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "admin",
+  "name": "admin-users",
+  "ok": true,
+  "detail": "users search ok",
+  "ms": 4558,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "admin",
+  "name": "inquiry-roundtrip",
+  "ok": true,
+  "detail": "inquiry audit-mx5sysqa@local.test listed + status click ok",
+  "ms": 3019,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "t768",
+  "role": "creator",
+  "name": "studio",
+  "ok": true,
+  "detail": "studio dashboard/catalog/upload ok",
+  "ms": 6204,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": [
+   "http://localhost:15173/api/v1/events",
+   "http://localhost:15173/api/v1/events"
+  ]
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "home-search",
+  "ok": true,
+  "detail": "landed /explore?q=wave",
+  "ms": 2535,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "tabbar",
+  "ok": true,
+  "detail": "tabbar explore ok",
+  "ms": 2679,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "explore",
+  "ok": true,
+  "detail": "q+sort ok (/explore -> /explore)",
+  "ms": 4384,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "playlist-tabs",
+  "ok": true,
+  "detail": "tabs switch ok",
+  "ms": 2983,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "track-menu",
+  "ok": true,
+  "detail": "4 menu items, esc-close ok",
+  "ms": 2897,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "login-invalid",
+  "ok": true,
+  "detail": "invalid login shows alert",
+  "ms": 2158,
+  "hScroll": false,
+  "consoleErrs": [
+   "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "bad": [
+   "401 http://localhost:15173/api/v1/auth/login"
+  ],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "login-valid",
+  "ok": true,
+  "detail": "login -> menu -> logout ok",
+  "ms": 3627,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "locale-switch",
+  "ok": true,
+  "detail": "ko -> en -> ko ok",
+  "ms": 2985,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "not-found",
+  "ok": true,
+  "detail": "404 renders (status 404)",
+  "ms": 1941,
+  "hScroll": false,
+  "consoleErrs": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "bad": [
+   "404 http://localhost:15173/no-such-page-xyz"
+  ],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "server-error",
+  "ok": true,
+  "detail": "500 renders",
+  "ms": 1931,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "listener",
+  "name": "library-tabs",
+  "ok": true,
+  "detail": "5 tabs clicked",
+  "ms": 4955,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "listener",
+  "name": "playlist-create",
+  "ok": true,
+  "detail": "created \"Audit mx5szuvi\"",
+  "ms": 5260,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "listener",
+  "name": "add-to-playlist",
+  "ok": true,
+  "detail": "add-to-playlist open/close ok",
+  "ms": 2921,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "listener",
+  "name": "like-toggle",
+  "ok": true,
+  "detail": "like false -> true -> reverted",
+  "ms": 3991,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "listener",
+  "name": "comments",
+  "ok": true,
+  "detail": "comment post + delete ok",
+  "ms": 3962,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "charts-tabs",
+  "ok": true,
+  "detail": "4 chart tabs ok",
+  "ms": 4596,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "listener",
+  "name": "player-flow",
+  "ok": true,
+  "detail": "expand/tabs/close + queue open/close ok",
+  "ms": 4112,
+  "hScroll": false,
+  "consoleErrs": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "bad": [
+   "404 http://localhost:15173/api/v1/playback/state/229dfda7-d1d3-4bb8-8bc5-414729bb4bad"
+  ],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "listener",
+  "name": "profile-save",
+  "ok": true,
+  "detail": "nickname saved+reverted (toast: true)",
+  "ms": 4506,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "listener",
+  "name": "checkout",
+  "ok": true,
+  "detail": "checkout renders standby",
+  "ms": 3426,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "guest",
+  "name": "admin-guard",
+  "ok": true,
+  "detail": "guest /admin -> /login",
+  "ms": 2560,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "admin",
+  "name": "admin-dashboard",
+  "ok": true,
+  "detail": "dashboard renders (31 blocks)",
+  "ms": 2188,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "admin",
+  "name": "admin-reviews",
+  "ok": true,
+  "detail": "reviews search + no pager (few rows)",
+  "ms": 3847,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "admin",
+  "name": "admin-users",
+  "ok": true,
+  "detail": "users search ok",
+  "ms": 4496,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "admin",
+  "name": "inquiry-roundtrip",
+  "ok": true,
+  "detail": "inquiry audit-mx5t0tg2@local.test listed + status click ok",
+  "ms": 3209,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": []
+ },
+ {
+  "vp": "m390",
+  "role": "creator",
+  "name": "studio",
+  "ok": true,
+  "detail": "studio dashboard/catalog/upload ok",
+  "ms": 5883,
+  "hScroll": false,
+  "consoleErrs": [],
+  "bad": [],
+  "failed": [
+   "http://localhost:15173/api/v1/events",
+   "http://localhost:15173/api/v1/events"
+  ]
+ }
+]

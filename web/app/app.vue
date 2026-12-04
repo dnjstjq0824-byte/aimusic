@@ -13,7 +13,6 @@ import { SESSION_EXPIRED_EVENT } from '@/api/client';
 import { useToast } from '@/composables/useToast';
 import AgeConfirmGate from '@/components/AgeConfirmGate.vue';
 import TermsConsentGate from '@/components/TermsConsentGate.vue';
-const localePath = useLocalePath();
 
 const route = useRoute();
 const router = useRouter();
@@ -29,7 +28,7 @@ function onSessionExpired(): void {
   lastExpiredAt = now;
   toast.warning(t('common.auth.sessionExpired'), t('common.auth.sessionExpiredTitle'));
   if (route.meta.requiresAuth && route.name !== 'login') {
-    void router.replace(localePath({ name: 'login', query: { redirect: route.fullPath } }));
+    void router.replace({ path: '/login', query: { redirect: route.fullPath } });
   }
 }
 

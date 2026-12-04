@@ -46,7 +46,7 @@
           required
         >
           <template #labelRight>
-            <RouterLink :to="localePath('/forgot-password')" class="font-medium text-brand-400 hover:underline">
+            <RouterLink :to="'/forgot-password'" class="font-medium text-brand-400 hover:underline">
               {{ t('auth.login.forgot') }}
             </RouterLink>
           </template>
@@ -72,7 +72,7 @@
 
         <p class="text-center text-xs text-text-secondary">
           {{ t('auth.login.noAccount') }}
-          <RouterLink :to="localePath('/signup')" class="font-medium text-brand-400 hover:underline">
+          <RouterLink :to="'/signup'" class="font-medium text-brand-400 hover:underline">
             {{ t('auth.login.signupLink') }}
           </RouterLink>
         </p>
@@ -116,7 +116,6 @@ import BrandLogo from '@/components/BrandLogo.vue';
 import SocialButtons from '@/components/auth/SocialButtons.vue';
 
 const { t, locale } = useI18n();
-const localePath = useLocalePath();
 const auth = useAuthStore();
 const router = useRouter();
 const route = useRoute();

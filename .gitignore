@@ -108,6 +108,7 @@ docs/handoff/20261114/evidence/r6/*.png
 docs/handoff/20261114/evidence/r7/*.png
 docs/handoff/20261114/evidence/r8/*.png
 docs/handoff/20261114/evidence/r13/*.png
+docs/handoff/audit-dec02/evidence/*/*.png
 
 # Worker assets extracted from the web image at deploy time
 deploy/web-public/

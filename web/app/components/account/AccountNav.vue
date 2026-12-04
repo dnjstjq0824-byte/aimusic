@@ -3,7 +3,7 @@
     <ul class="flex gap-2 overflow-x-auto pb-1 md:flex-col md:gap-1 md:pb-0">
       <li v-for="item in items" :key="item.to" class="shrink-0 md:shrink">
         <RouterLink
-          :to="localePath(item.to)"
+          :to="item.to"
           class="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold transition-colors"
           :class="isActive(item.to)
             ? 'bg-surface-2 text-white'
@@ -21,7 +21,6 @@
 import { useRoute } from 'vue-router';
 
 const { t } = useI18n();
-const localePath = useLocalePath();
 const route = useRoute();
 
 const items = [
