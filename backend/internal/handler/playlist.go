@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"io"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
 	"avibe-platform/backend/internal/domain"
+	"avibe-platform/backend/internal/pkg/imageproc"
 	"avibe-platform/backend/internal/service"
 )
 
@@ -150,6 +152,64 @@ func (h *PlaylistHandler) ListTracks(c *gin.Context) {
 
 type reorderRequest struct {
 	TrackIDs []string `json:"trackIds" binding:"required"`
+}
+
+// UploadCover replaces the owner-uploaded cover from a multipart image
+// (field "cover": jpeg, png or webp, at most 5 MiB); owner only. The
+// image is re-encoded server-side as a square JPEG, so EXIF and embedded
+// payloads never reach storage.
+//
+//	PUT /playlists/:id/cover
+func (h *PlaylistHandler) UploadCover(c *gin.Context) {
+	if !validUUID(c.Param("id")) {
+		badID(c)
+		return
+	}
+	// Hard cap on the wire (multipart overhead slack included); the
+	// precise per-file limit below reports 400, never a bare hangup.
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, imageproc.MaxUploadBytes+1<<20)
+	file, err := c.FormFile("cover")
+	if err != nil {
+		abort(c, http.StatusBadRequest, "ERR_INVALID_INPUT", "cover file is required")
+		return
+	}
+	f, err := file.Open()
+	if err != nil {
+		abort(c, http.StatusBadRequest, "ERR_INVALID_INPUT", "cannot read cover file")
+		return
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, imageproc.MaxUploadBytes+1))
+	if err != nil {
+		abort(c, http.StatusBadRequest, "ERR_INVALID_INPUT", "cannot read cover file")
+		return
+	}
+	if int64(len(data)) > imageproc.MaxUploadBytes {
+		abort(c, http.StatusBadRequest, "ERR_INVALID_INPUT", "image too large (5 MiB max)")
+		return
+	}
+	p, err := h.Playlists.SetCover(c.Request.Context(), CurrentUserID(c), c.Param("id"), data)
+	if err != nil {
+		AbortError(c, err)
+		return
+	}
+	ok(c, p)
+}
+
+// DeleteCover clears the owner-uploaded cover (back to the auto mosaic);
+// owner only. No cover is a silent success.
+//
+//	DELETE /playlists/:id/cover
+func (h *PlaylistHandler) DeleteCover(c *gin.Context) {
+	if !validUUID(c.Param("id")) {
+		badID(c)
+		return
+	}
+	if err := h.Playlists.RemoveCover(c.Request.Context(), CurrentUserID(c), c.Param("id")); err != nil {
+		AbortError(c, err)
+		return
+	}
+	ok(c, gin.H{"removed": true})
 }
 
 // Reorder rewrites entry order; owner only.

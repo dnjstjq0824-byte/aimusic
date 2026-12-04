@@ -57,7 +57,7 @@
     <div v-else-if="view === 'grid'" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <UiCard v-for="pl in sorted" :key="pl.id" class="group relative">
         <RouterLink :to="localePath({ name: 'playlist-detail', params: { id: detailParam(pl) } })" class="block">
-          <CoverMosaic :seeds="pl.coverSeeds ?? []" :title="pl.title" size="md" class="!h-auto !w-full aspect-square" />
+          <CoverMosaic :seeds="pl.coverSeeds ?? []" :src="pl.coverUrl ?? null" :title="pl.title" size="md" class="!h-auto !w-full aspect-square" />
           <span class="mt-2 block truncate text-xs font-bold text-white group-hover:text-brand-400">{{ pl.title }}</span>
           <span class="mt-0.5 block text-caption text-text-muted">
             {{ pl.isPublic ? t('playlist.detailPublic') : t('playlist.detailPrivate') }} · {{ statLine(pl) }}
@@ -75,7 +75,7 @@
         :key="pl.id"
         class="flex items-center gap-3 rounded-xl border border-transparent px-2 py-2 transition-colors hover:border-surface-border hover:bg-surface-1"
       >
-        <CoverMosaic :seeds="pl.coverSeeds ?? []" :title="pl.title" size="xs" />
+        <CoverMosaic :seeds="pl.coverSeeds ?? []" :src="pl.coverUrl ?? null" :title="pl.title" size="xs" />
         <RouterLink
           :to="localePath({ name: 'playlist-detail', params: { id: detailParam(pl) } })"
           class="min-w-0 flex-1 truncate text-sm font-bold text-white hover:text-brand-400"

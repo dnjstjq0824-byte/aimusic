@@ -439,6 +439,14 @@ if [ "$BATCH29_EXISTS" != "t" ]; then
 else
   echo "[start-local] batch29 schema already present; skipping 000029_playlist_comments.up.sql"
 fi
+BATCH30_EXISTS="$(compose exec -T postgres psql -U "$DB_USER" -d "$DB_NAME" -t -A   -c "SELECT COUNT(*) FROM information_schema.columns WHERE table_name='playlists' AND column_name='cover_object_key';" 2>/dev/null | tr -d ' \r\n' || echo "0")"
+if [ "$BATCH30_EXISTS" != "1" ]; then
+  echo "[start-local] applying backend/migrations/000030_playlist_cover.up.sql..."
+  compose exec -T postgres psql -U "$DB_USER" -d "$DB_NAME"     < backend/migrations/000030_playlist_cover.up.sql
+  echo "[start-local] batch30 playlist cover applied"
+else
+  echo "[start-local] batch30 schema already present; skipping 000030_playlist_cover.up.sql"
+fi
 echo "[start-local] applying backend/migrations/seed.sql (ON CONFLICT-safe)..."
 compose exec -T -e PGOPTIONS="-c app.allow_seed=true" postgres psql -U "$DB_USER" -d "$DB_NAME" \
   < backend/migrations/seed.sql

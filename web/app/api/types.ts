@@ -226,6 +226,8 @@ export interface Playlist {
   trackCount?: number;
   totalDurationMs?: number;
   coverSeeds?: string[];
+  /** Owner-uploaded cover URL; absent = the auto mosaic from coverSeeds. */
+  coverUrl?: string | null;
   /** Present only on `listMine({ containsTrack })`. */
   containsTrack?: boolean;
 }

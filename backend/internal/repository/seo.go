@@ -55,14 +55,14 @@ func (r *SEORepo) TrackByParam(ctx context.Context, param string) (*domain.Track
 // PlaylistByShortID returns a playlist by its short ID (with owner name).
 func (r *SEORepo) PlaylistByShortID(ctx context.Context, shortID string) (*domain.Playlist, error) {
 	p := &domain.Playlist{}
-	var desc, owner sql.NullString
+	var desc, owner, cover sql.NullString
 	err := r.db.QueryRowContext(ctx, `
 		SELECT p.id::text, p.owner_user_id::text, u.display_name, p.title, p.short_id, p.slug, p.description,
-			p.is_public, p.is_official_curation, p.created_at, p.updated_at
+			p.is_public, p.is_official_curation, p.created_at, p.updated_at, p.cover_object_key
 		FROM playlists p JOIN users u ON u.id = p.owner_user_id
 		WHERE p.short_id = $1`, shortID).Scan(
 		&p.ID, &p.OwnerUserID, &owner, &p.Title, &p.ShortID, &p.Slug, &desc,
-		&p.IsPublic, &p.IsOfficialCuration, &p.CreatedAt, &p.UpdatedAt)
+		&p.IsPublic, &p.IsOfficialCuration, &p.CreatedAt, &p.UpdatedAt, &cover)
 	if err == sql.ErrNoRows {
 		return nil, domain.ErrNotFound
 	}
@@ -70,6 +70,7 @@ func (r *SEORepo) PlaylistByShortID(ctx context.Context, shortID string) (*domai
 		return nil, err
 	}
 	p.Description = strPtr(desc)
+	setPlaylistCover(p, cover)
 	if owner.Valid {
 		p.OwnerName = owner.String
 	}
@@ -86,19 +87,20 @@ func (r *SEORepo) PlaylistByParam(ctx context.Context, param string) (*domain.Pl
 		p, err = r.PlaylistByShortID(ctx, shortID)
 	case domain.SlugKindUUID:
 		p = &domain.Playlist{}
-		var desc, owner sql.NullString
+		var desc, owner, cover sql.NullString
 		err = r.db.QueryRowContext(ctx, `
 			SELECT p.id::text, p.owner_user_id::text, u.display_name, p.title, p.short_id, p.slug, p.description,
-				p.is_public, p.is_official_curation, p.created_at, p.updated_at
+				p.is_public, p.is_official_curation, p.created_at, p.updated_at, p.cover_object_key
 			FROM playlists p JOIN users u ON u.id = p.owner_user_id
 			WHERE p.id = $1::uuid`, param).Scan(
 			&p.ID, &p.OwnerUserID, &owner, &p.Title, &p.ShortID, &p.Slug, &desc,
-			&p.IsPublic, &p.IsOfficialCuration, &p.CreatedAt, &p.UpdatedAt)
+			&p.IsPublic, &p.IsOfficialCuration, &p.CreatedAt, &p.UpdatedAt, &cover)
 		if err == sql.ErrNoRows {
 			return nil, "", false, domain.ErrNotFound
 		}
 		if err == nil {
 			p.Description = strPtr(desc)
+			setPlaylistCover(p, cover)
 			if owner.Valid {
 				p.OwnerName = owner.String
 			}

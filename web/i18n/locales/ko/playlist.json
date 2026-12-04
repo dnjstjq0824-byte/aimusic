@@ -90,6 +90,10 @@
     "editDescriptionPh": "어떤 분위기의 플레이리스트인지 적어 주세요.",
     "toastDuplicate": "이미 「{title}」에 담긴 곡입니다.",
     "toastAddedTo": "「{title}」에 담았습니다.",
-    "toastCreatedAdded": "「{title}」을(를) 만들고 곡을 담았습니다."
+    "toastCreatedAdded": "「{title}」을(를) 만들고 곡을 담았습니다.",
+    "coverChange": "커버 변경",
+    "coverRemove": "커버 삭제",
+    "toastCoverUpdated": "커버 이미지를 변경했습니다.",
+    "toastCoverRemoved": "커버 이미지를 삭제했습니다."
   }
 }

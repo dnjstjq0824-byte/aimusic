@@ -90,6 +90,10 @@
     "editDescriptionPh": "⟦Whàt ìs thìs plàylìst àbòùt?～～～～～～～～～～～⟧",
     "toastDuplicate": "⟦Àlrèàdy ìn \"{title}\".～～～～～～～～⟧",
     "toastAddedTo": "⟦Àddèd tò \"{title}\".～～～～～～～～⟧",
-    "toastCreatedAdded": "⟦Crèàtèd \"{title}\" ànd àddèd thè tràck.～～～～～～～～～～～～～～～⟧"
+    "toastCreatedAdded": "⟦Crèàtèd \"{title}\" ànd àddèd thè tràck.～～～～～～～～～～～～～～～⟧",
+    "coverChange": "⟦Chàngè còvèr～～～～～⟧",
+    "coverRemove": "⟦Rèmòvè còvèr～～～～～⟧",
+    "toastCoverUpdated": "⟦Còvèr ìmàgè ùpdàtèd.～～～～～～～～⟧",
+    "toastCoverRemoved": "⟦Còvèr ìmàgè rèmòvèd.～～～～～～～～⟧"
   }
 }

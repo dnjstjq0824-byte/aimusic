@@ -90,6 +90,10 @@
     "editDescriptionPh": "เพลย์ลิสต์นี้เกี่ยวกับอะไร",
     "toastDuplicate": "มีอยู่ใน \"{title}\" แล้ว",
     "toastAddedTo": "เพิ่มลงใน \"{title}\" แล้ว",
-    "toastCreatedAdded": "สร้าง \"{title}\" และเพิ่มเพลงแล้ว"
+    "toastCreatedAdded": "สร้าง \"{title}\" และเพิ่มเพลงแล้ว",
+    "coverChange": "เปลี่ยนภาพปก",
+    "coverRemove": "ลบภาพปก",
+    "toastCoverUpdated": "อัปเดตรูปภาพปกแล้ว",
+    "toastCoverRemoved": "ลบรูปภาพปกแล้ว"
   }
 }

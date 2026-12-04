@@ -479,6 +479,15 @@ export const playlistApi = {
   reorder(id: string, trackIds: string[]) {
     return unwrap<{ reordered: boolean }>(api.put(`/playlists/${encodeURIComponent(id)}/reorder`, { trackIds }));
   },
+  /** Cover image (field "cover"); the server re-encodes it as square JPEG. */
+  uploadCover(id: string, file: File) {
+    const form = new FormData();
+    form.append('cover', file);
+    return unwrap<Playlist>(api.put(`/playlists/${encodeURIComponent(id)}/cover`, form));
+  },
+  removeCover(id: string) {
+    return unwrap<{ removed: boolean }>(api.delete(`/playlists/${encodeURIComponent(id)}/cover`));
+  },
 };
 
 export const commentApi = {

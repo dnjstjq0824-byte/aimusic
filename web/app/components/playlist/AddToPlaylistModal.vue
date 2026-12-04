@@ -27,7 +27,7 @@
             :aria-label="p.containsTrack ? t('playlist.picker.alreadyAria', { title: p.title }) : t('playlist.picker.addAria', { title: p.title })"
             @click="add(p)"
           >
-            <CoverMosaic :seeds="p.coverSeeds ?? []" :title="p.title" size="xs" />
+            <CoverMosaic :seeds="p.coverSeeds ?? []" :src="p.coverUrl ?? null" :title="p.title" size="xs" />
             <span class="min-w-0 flex-1">
               <span class="block truncate font-bold text-white">{{ p.title }}</span>
               <span class="mt-0.5 block text-caption text-text-muted">

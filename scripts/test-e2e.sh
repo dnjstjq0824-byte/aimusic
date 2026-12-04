@@ -796,6 +796,15 @@ print(json.dumps({'allowsStandaloneStreaming':True,'minBitrateKbps':192,'blocked
   assert_contains "tamper reason integrity" "무결성 검증 실패" "$tamper_reason"
 fi
 
+# Multipart cover upload: api() always sends JSON, so covers get their own helper.
+upload_cover() {
+  local token="$1"; local pid="$2"; local file="$3"
+  local -a args=(-s -o "$BODY" -w "%{http_code}" -X PUT "$API/playlists/$pid/cover"
+    -F "cover=@$file" --max-time 30)
+  if [ -n "$token" ]; then args+=(-H "Authorization: Bearer $token"); fi
+  curl "${args[@]}" 2>"$TMP_DIR/curl.err" || echo "000"
+}
+
 section "T08 happy path: HLS + APPROVED + playlist + stream"
 if [ "$HAVE_FFMPEG" -eq 0 ]; then
   skip "T08 needs ffmpeg/ffprobe"
@@ -861,6 +870,44 @@ else
   assert_status "playlist remove track" "200" "$code"
   code="$(api GET "/playlists/$PLAYLIST_ID/tracks" "$USER_TOKEN" "")"
   assert_status "playlist tracks after remove" "200" "$code"
+  # Playlist cover: upload + serve + guards + remove.
+  ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc=size=640x480:rate=1 -frames:v 1 "$TMP_DIR/cover.png"
+  code="$(upload_cover "$USER_TOKEN" "$PLAYLIST_ID" "$TMP_DIR/cover.png")"
+  assert_status "playlist cover upload" "200" "$code"
+  assert_contains "coverUrl in upload response" "covers/playlists/$PLAYLIST_ID/" "$(cat "$BODY")"
+  COVER_URL="$(jget "data.coverUrl")"
+  if [ -z "$COVER_URL" ]; then fail "coverUrl empty"; else pass "coverUrl served"; fi
+  cover_key="$(psql_q "SELECT COALESCE(cover_object_key,'') FROM playlists WHERE id='$PLAYLIST_ID'::uuid;" | tr -d '\r\n')"
+  case "$cover_key" in
+    covers/playlists/"$PLAYLIST_ID"/*.jpg) pass "cover key content-addressed" ;;
+    *) fail "cover key unexpected ($cover_key)" ;;
+  esac
+  if [ -n "$COVER_URL" ]; then
+    cover_code="$(curl -s -o "$TMP_DIR/cover.out.jpg" -w "%{http_code}" --max-time 20 "$(retarget_hls "$COVER_URL")" 2>/dev/null || echo "000")"
+    if [ "$cover_code" = "200" ] && [ -s "$TMP_DIR/cover.out.jpg" ]; then
+      pass "cover bytes fetchable (unsigned)"
+      cover_magic="$(head -c 3 "$TMP_DIR/cover.out.jpg" | od -An -tx1 2>/dev/null | tr -d ' \n' || echo "")"
+      if [ "$cover_magic" = "ffd8ff" ]; then pass "cover re-encoded to JPEG"; else fail "cover not JPEG (magic=$cover_magic)"; fi
+    else
+      fail "cover fetch failed (http=$cover_code)"
+    fi
+  fi
+  code="$(upload_cover "$PA_TOKEN" "$PLAYLIST_ID" "$TMP_DIR/cover.png")"
+  assert_status "non-owner cover upload -> 403" "403" "$code"
+  code="$(upload_cover "" "$PLAYLIST_ID" "$TMP_DIR/cover.png")"
+  assert_status "anonymous cover upload -> 401" "401" "$code"
+  printf 'not-an-image' >"$TMP_DIR/notimg.txt"
+  code="$(upload_cover "$USER_TOKEN" "$PLAYLIST_ID" "$TMP_DIR/notimg.txt")"
+  assert_status "non-image cover upload -> 400" "400" "$code"
+  code="$(api DELETE "/playlists/$PLAYLIST_ID/cover" "$USER_TOKEN" "")"
+  assert_status "playlist cover remove" "200" "$code"
+  assert_contains "cover removed flag" '"removed":true' "$(cat "$BODY" | tr -d ' ')"
+  code="$(api GET "/playlists/$PLAYLIST_ID" "$USER_TOKEN" "")"
+  assert_status "playlist get after cover remove" "200" "$code"
+  case "$(cat "$BODY")" in
+    *coverUrl*) fail "coverUrl still present after remove" ;;
+    *) pass "coverUrl gone after remove" ;;
+  esac
   code="$(api DELETE "/playlists/$PLAYLIST_ID" "$USER_TOKEN" "")"
   assert_status "playlist delete" "200" "$code"
   code="$(api GET "/playlists/$PLAYLIST_ID" "$USER_TOKEN" "")"

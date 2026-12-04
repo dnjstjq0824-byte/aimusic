@@ -104,6 +104,19 @@ export const usePlaylistStore = defineStore('playlist', () => {
     bump(id);
   }
 
+  async function setCover(id: string, file: File): Promise<Playlist> {
+    const p = await playlistApi.uploadCover(id, file);
+    upsert(p);
+    bump(id);
+    return p;
+  }
+
+  async function clearCover(id: string): Promise<void> {
+    await playlistApi.removeCover(id);
+    patchStats(id, (p) => ({ ...p, coverUrl: null }));
+    bump(id);
+  }
+
   /** Loads ordered entries (each with its joined track) in one request. */
   async function fetchTracks(playlistId: string): Promise<PlaylistTrack[]> {
     const list = (await playlistApi.listTracks(playlistId)) ?? [];
@@ -191,6 +204,8 @@ export const usePlaylistStore = defineStore('playlist', () => {
     create,
     update,
     remove,
+    setCover,
+    clearCover,
     fetchTracks,
     addTrack,
     removeTrack,

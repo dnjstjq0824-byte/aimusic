@@ -643,6 +643,10 @@ type Playlist struct {
 	TrackCount      int      `json:"trackCount"`
 	TotalDurationMs int64    `json:"totalDurationMs"`
 	CoverSeeds      []string `json:"coverSeeds"`
+	// CoverObjectKey is the owner-uploaded cover in the public media bucket
+	// (nil = the auto mosaic from CoverSeeds); CoverURL is its public address.
+	CoverObjectKey *string `json:"-"`
+	CoverURL       *string `json:"coverUrl,omitempty"`
 	// ContainsTrack is set only when a list call asks about one track
 	// (add-to-playlist picker); nil otherwise.
 	ContainsTrack *bool `json:"containsTrack,omitempty"`

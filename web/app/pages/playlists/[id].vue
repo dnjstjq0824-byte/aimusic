@@ -15,7 +15,25 @@
     <template v-else-if="!error && playlist">
       <!-- Header -->
       <section class="flex flex-col gap-4 sm:flex-row sm:items-end">
-        <CoverMosaic :seeds="seeds" :title="playlist.title" size="lg" />
+        <div class="shrink-0">
+          <CoverMosaic :seeds="seeds" :src="playlist.coverUrl ?? null" :title="playlist.title" size="lg" />
+          <div v-if="ownerView" class="mt-2 flex flex-wrap gap-2">
+            <input
+              ref="coverInput"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="hidden"
+              :aria-label="t('playlist.coverChange')"
+              @change="onCoverFile"
+            >
+            <UiButton variant="outline" size="sm" :disabled="busyCover" @click="pickCover">
+              {{ t('playlist.coverChange') }}
+            </UiButton>
+            <UiButton v-if="playlist.coverUrl" variant="outline" size="sm" :disabled="busyCover" @click="dropCover">
+              {{ t('playlist.coverRemove') }}
+            </UiButton>
+          </div>
+        </div>
         <div class="min-w-0 flex-1">
           <p class="text-caption font-bold uppercase tracking-wider text-text-muted">
             {{ playlist.isPublic || playlist.isOfficialCuration ? t('playlist.detailPublic') : t('playlist.detailPrivate') }}
@@ -357,7 +375,7 @@ if (playlist.value && !pageError.value) {
     path: pagePath.value,
     locale: locale.value,
     ogType: 'music.playlist',
-    image: null,
+    image: pl.coverUrl ?? null,
     noindex: !pub,
     oembedUrl: pub ? oembedDiscoveryUrl(shareUrl.value) : null,
   });
@@ -516,6 +534,45 @@ async function submitEdit(): Promise<void> {
     toast.error(apiError(err));
   } finally {
     busy.value = false;
+  }
+}
+
+const coverInput = ref<HTMLInputElement | null>(null);
+const busyCover = ref(false);
+
+function pickCover(): void {
+  coverInput.value?.click();
+}
+
+async function onCoverFile(e: Event): Promise<void> {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file || !playlist.value) return;
+  busyCover.value = true;
+  try {
+    playlist.value = await store.setCover(playlist.value.id, file);
+    if (pageData.value) pageData.value = { ...pageData.value, playlist: playlist.value };
+    toast.success(t('playlist.toastCoverUpdated'));
+  } catch (err: unknown) {
+    toast.error(apiError(err));
+  } finally {
+    busyCover.value = false;
+  }
+}
+
+async function dropCover(): Promise<void> {
+  if (!playlist.value) return;
+  busyCover.value = true;
+  try {
+    await store.clearCover(playlist.value.id);
+    playlist.value = { ...playlist.value, coverUrl: null };
+    if (pageData.value) pageData.value = { ...pageData.value, playlist: playlist.value };
+    toast.info(t('playlist.toastCoverRemoved'));
+  } catch (err: unknown) {
+    toast.error(apiError(err));
+  } finally {
+    busyCover.value = false;
   }
 }
 

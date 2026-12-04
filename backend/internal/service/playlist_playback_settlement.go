@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"math"
@@ -13,12 +15,16 @@ import (
 
 	"avibe-platform/backend/internal/domain"
 	apcrypto "avibe-platform/backend/internal/pkg/crypto"
+	"avibe-platform/backend/internal/pkg/imageproc"
+	"avibe-platform/backend/internal/pkg/storage"
 	"avibe-platform/backend/internal/repository"
 )
 
 // PlaylistService handles playlist CRUD with ownership checks.
 type PlaylistService struct {
-	repos *repository.Repos
+	repos        *repository.Repos
+	storage      storage.Storage
+	coversBucket string
 }
 
 // normalizePlaylistFields trims and bounds title/description. A nil
@@ -117,6 +123,64 @@ func (s *PlaylistService) Delete(ctx context.Context, callerID, playlistID strin
 		return err
 	}
 	return s.repos.Playlists.Delete(ctx, playlistID)
+}
+
+// coverCacheControl is safe because the cover key embeds the JPEG SHA-256:
+// same key always means same bytes.
+const coverCacheControl = "public, max-age=31536000, immutable"
+
+// coverObjectKey builds the content-addressed public key for a playlist
+// cover: covers/playlists/<playlistID>/<sha256-of-jpeg>.jpg.
+func coverObjectKey(playlistID string, jpeg []byte) string {
+	sum := sha256.Sum256(jpeg)
+	return "covers/playlists/" + playlistID + "/" + hex.EncodeToString(sum[:]) + ".jpg"
+}
+
+// SetCover validates and re-encodes an uploaded image as the playlist
+// cover; owner only. Replacing a cover deletes the previous object.
+func (s *PlaylistService) SetCover(ctx context.Context, callerID, playlistID string, data []byte) (*domain.Playlist, error) {
+	if err := s.requireOwner(ctx, callerID, playlistID); err != nil {
+		return nil, err
+	}
+	jpeg, err := imageproc.SquareJPEG(data)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s", domain.ErrInvalidInput, err.Error())
+	}
+	key := coverObjectKey(playlistID, jpeg)
+	if err := s.storage.Put(ctx, s.coversBucket, key, jpeg, "image/jpeg", coverCacheControl); err != nil {
+		return nil, err
+	}
+	p, err := s.repos.Playlists.GetByID(ctx, playlistID)
+	if err != nil {
+		return nil, err
+	}
+	old := p.CoverObjectKey
+	if err := s.repos.Playlists.SetCover(ctx, playlistID, &key); err != nil {
+		return nil, err
+	}
+	if old != nil && *old != key {
+		_ = s.storage.Delete(ctx, s.coversBucket, *old)
+	}
+	return s.repos.Playlists.GetByID(ctx, playlistID)
+}
+
+// RemoveCover clears the owner-uploaded cover (back to the auto mosaic)
+// and deletes its object; owner only. No cover is a silent success.
+func (s *PlaylistService) RemoveCover(ctx context.Context, callerID, playlistID string) error {
+	if err := s.requireOwner(ctx, callerID, playlistID); err != nil {
+		return err
+	}
+	p, err := s.repos.Playlists.GetByID(ctx, playlistID)
+	if err != nil {
+		return err
+	}
+	if err := s.repos.Playlists.SetCover(ctx, playlistID, nil); err != nil {
+		return err
+	}
+	if p.CoverObjectKey != nil {
+		_ = s.storage.Delete(ctx, s.coversBucket, *p.CoverObjectKey)
+	}
+	return nil
 }
 
 // AddTrack appends a READY track; owner only. added=false reports a track

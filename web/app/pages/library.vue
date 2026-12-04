@@ -60,7 +60,7 @@
             :to="localePath({ name: 'playlist-detail', params: { id: detailParam(pl) } })"
             class="group block min-w-0"
           >
-            <CoverMosaic :seeds="pl.coverSeeds ?? []" :title="pl.title" size="md" class="!h-auto !w-full aspect-square" />
+            <CoverMosaic :seeds="pl.coverSeeds ?? []" :src="pl.coverUrl ?? null" :title="pl.title" size="md" class="!h-auto !w-full aspect-square" />
             <span class="mt-2 block truncate text-sm font-bold text-white group-hover:text-brand-400">{{ pl.title }}</span>
             <span class="block text-caption text-text-muted">
               {{ pl.isPublic ? t('playlist.detailPublic') : t('playlist.detailPrivate') }} · {{ t('playlist.metaTracks', { count: pl.trackCount ?? 0 }) }}
@@ -109,7 +109,7 @@
         <div v-else class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <UiCard v-for="pl in saved" :key="pl.id" class="group">
             <RouterLink :to="localePath({ name: 'playlist-detail', params: { id: detailParam(pl) } })" class="block">
-              <CoverMosaic :seeds="pl.coverSeeds?.length ? pl.coverSeeds : [pl.id]" :title="pl.title" size="md" />
+              <CoverMosaic :seeds="pl.coverSeeds?.length ? pl.coverSeeds : [pl.id]" :src="pl.coverUrl ?? null" :title="pl.title" size="md" />
               <span class="mt-2 block truncate text-sm font-bold text-white group-hover:text-brand-400">{{ pl.title }}</span>
             </RouterLink>
             <button

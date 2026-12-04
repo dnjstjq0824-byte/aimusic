@@ -90,6 +90,10 @@
     "editDescriptionPh": "介绍一下这个歌单的氛围。",
     "toastDuplicate": "已在「{title}」中。",
     "toastAddedTo": "已添加到「{title}」。",
-    "toastCreatedAdded": "已创建「{title}」并添加曲目。"
+    "toastCreatedAdded": "已创建「{title}」并添加曲目。",
+    "coverChange": "更换封面",
+    "coverRemove": "删除封面",
+    "toastCoverUpdated": "封面图片已更新。",
+    "toastCoverRemoved": "封面图片已删除。"
   }
 }
