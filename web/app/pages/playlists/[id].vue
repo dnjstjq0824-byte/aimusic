@@ -175,7 +175,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+// useRoute: Nuxt's page-scoped auto-import (vue-router's flips before unmount).
+import { useRouter } from 'vue-router';
 import { playlistApi, engagementApi } from '@/api/endpoints';
 import { useAuthStore } from '@/stores/authStore';
 import { usePlayerStore } from '@/stores/playerStore';
