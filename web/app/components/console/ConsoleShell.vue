@@ -95,6 +95,14 @@
     </div>
 
     <UiFooter />
+
+    <!-- Playback started in the listener app (or a console preview) keeps its
+         controls here; no tab bar in consoles, so the bar sits at the bottom. -->
+    <PlayerHost :above-tab-bar="false" spacer />
+    <ClientOnly>
+      <TrackActionHost />
+    </ClientOnly>
+
     <UiToastContainer />
   </div>
 </template>
@@ -106,6 +114,8 @@ import { useAuthStore } from '@/stores/authStore';
 import UiFooter from '@/components/ui/UiFooter.vue';
 import UiToastContainer from '@/components/ui/UiToastContainer.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
+import PlayerHost from '@/components/player/PlayerHost.vue';
+import TrackActionHost from '@/components/TrackActionHost.vue';
 import { stripLocalePrefix } from '@/utils/seo';
 export interface ConsoleMenuItem {
   to: string;
