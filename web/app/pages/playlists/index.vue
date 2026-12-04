@@ -54,7 +54,7 @@
           :to="localePath({ name: 'playlist-detail', params: { id: detailParam(hero) } })"
           class="group flex flex-col gap-4 rounded-2xl border border-surface-border bg-surface-1 p-4 transition-colors hover:border-brand-500/50 sm:flex-row sm:items-center"
         >
-          <CoverMosaic :seeds="heroSeeds" :title="hero.title" size="lg" />
+          <CoverMosaic :seeds="heroSeeds" :src="hero.coverUrl ?? null" :title="hero.title" size="lg" />
           <div class="min-w-0">
             <p class="text-caption font-bold uppercase tracking-wider text-brand-400">{{ t('playlist.editorTitle') }}</p>
             <h2 class="font-display mt-1 truncate text-xl font-medium text-white group-hover:text-brand-300">{{ hero.title }}</h2>
@@ -70,7 +70,7 @@
             :to="localePath({ name: 'playlist-detail', params: { id: detailParam(pl) } })"
             class="group"
           >
-            <CoverMosaic :seeds="pl.coverSeeds?.length ? pl.coverSeeds : [pl.id]" :title="pl.title" size="md" />
+            <CoverMosaic :seeds="pl.coverSeeds?.length ? pl.coverSeeds : [pl.id]" :src="pl.coverUrl ?? null" :title="pl.title" size="md" />
             <span class="mt-1.5 block truncate text-xs font-bold text-white group-hover:text-brand-400">{{ pl.title }}</span>
             <span class="block text-caption text-text-muted">
               <span v-if="pl.ownerName">{{ pl.ownerName }} · </span>{{ t('playlist.metaTracks', { count: pl.trackCount ?? 0 }) }}

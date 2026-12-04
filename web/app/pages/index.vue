@@ -126,7 +126,7 @@
             :to="localePath({ name: 'playlist-detail', params: { id: detailParam(pl) } })"
             class="group w-40 shrink-0 snap-start"
           >
-            <UiCoverArt :seed="pl.coverSeeds?.[0] ?? pl.id" :title="pl.title" size="fill" rounded="xl" />
+            <UiCoverArt :seed="pl.coverSeeds?.[0] ?? pl.id" :image="pl.coverUrl ?? null" :title="pl.title" size="fill" rounded="xl" />
             <span class="mt-2 block truncate text-sm text-white group-hover:text-brand-300">{{ pl.title }}</span>
             <span class="block text-caption text-text-muted">{{ t('playlist.metaTracks', { count: pl.trackCount ?? 0 }) }}</span>
           </RouterLink>

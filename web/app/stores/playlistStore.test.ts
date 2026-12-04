@@ -11,6 +11,8 @@ const trackGet = vi.fn();
 const addTrack = vi.fn();
 const removeTrack = vi.fn();
 const reorder = vi.fn();
+const uploadCover = vi.fn();
+const removeCover = vi.fn();
 
 vi.mock('@/api/endpoints', () => ({
   playlistApi: {
@@ -19,6 +21,8 @@ vi.mock('@/api/endpoints', () => ({
     addTrack: (...args: unknown[]) => addTrack(...args),
     removeTrack: (...args: unknown[]) => removeTrack(...args),
     reorder: (...args: unknown[]) => reorder(...args),
+    uploadCover: (...args: unknown[]) => uploadCover(...args),
+    removeCover: (...args: unknown[]) => removeCover(...args),
   },
   trackApi: {
     get: (...args: unknown[]) => trackGet(...args),
@@ -36,6 +40,9 @@ beforeEach(() => {
   addTrack.mockReset();
   removeTrack.mockReset();
   reorder.mockReset();
+  uploadCover.mockReset();
+  removeCover.mockReset();
+  removeCover.mockResolvedValue({ removed: true });
   tokenStore.clear();
   trackGet.mockImplementation(async (id: string) => ({ id, title: 'T' }));
 });
@@ -119,6 +126,31 @@ describe('playlistStore entries', () => {
     reorder.mockRejectedValueOnce(new Error('ERR_INVALID_INPUT'));
     await expect(s.reorder('p1', ['b', 'c', 'a'])).rejects.toThrow();
     expect(s.entries['p1']?.map((e) => e.trackId)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('setCover upserts the returned coverUrl and bumps the revision', async () => {
+    tokenStore.set('tok', 'ref');
+    listMine.mockResolvedValue([{ id: 'p1', title: 'Mix', coverUrl: null }]);
+    const s = usePlaylistStore();
+    await s.fetchMine();
+    const file = new File(['x'], 'cover.png', { type: 'image/png' });
+    uploadCover.mockResolvedValueOnce({ id: 'p1', title: 'Mix', coverUrl: 'https://cdn.test/cover.jpg' });
+    const p = await s.setCover('p1', file);
+    expect(uploadCover).toHaveBeenCalledWith('p1', file);
+    expect(p.coverUrl).toBe('https://cdn.test/cover.jpg');
+    expect(s.playlists[0]?.coverUrl).toBe('https://cdn.test/cover.jpg');
+    expect(s.revision['p1']).toBe(1);
+  });
+
+  it('clearCover nulls the coverUrl and bumps the revision', async () => {
+    tokenStore.set('tok', 'ref');
+    listMine.mockResolvedValue([{ id: 'p1', title: 'Mix', coverUrl: 'https://cdn.test/cover.jpg' }]);
+    const s = usePlaylistStore();
+    await s.fetchMine();
+    await s.clearCover('p1');
+    expect(removeCover).toHaveBeenCalledWith('p1');
+    expect(s.playlists[0]?.coverUrl).toBeNull();
+    expect(s.revision['p1']).toBe(1);
   });
 
   it('removeTrack drops the entry and recomputes READY-only stats', async () => {

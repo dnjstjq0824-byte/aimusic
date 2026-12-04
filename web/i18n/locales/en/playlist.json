@@ -90,6 +90,10 @@
     "editDescriptionPh": "What is this playlist about?",
     "toastDuplicate": "Already in \"{title}\".",
     "toastAddedTo": "Added to \"{title}\".",
-    "toastCreatedAdded": "Created \"{title}\" and added the track."
+    "toastCreatedAdded": "Created \"{title}\" and added the track.",
+    "coverChange": "Change cover",
+    "coverRemove": "Remove cover",
+    "toastCoverUpdated": "Cover image updated.",
+    "toastCoverRemoved": "Cover image removed."
   }
 }

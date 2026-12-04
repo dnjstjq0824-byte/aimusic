@@ -3,7 +3,7 @@
   <div class="mx-auto flex h-screen max-h-[360px] min-w-[280px] max-w-[640px] flex-col gap-2 overflow-hidden p-3">
     <template v-if="playlist">
       <div class="flex items-center gap-3">
-        <CoverMosaic :seeds="seeds" :title="playlist.title" size="md" />
+        <CoverMosaic :seeds="seeds" :src="playlist.coverUrl ?? null" :title="playlist.title" size="md" />
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-bold text-white">{{ playlist.title }}</p>
           <p class="truncate text-xs text-text-secondary">

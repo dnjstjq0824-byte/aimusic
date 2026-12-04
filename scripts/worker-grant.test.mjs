@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import handler, { fileAllowed, parseHlsPath, rewritePlaylistUris } from '../worker.js';
+import handler, { fileAllowed, parseCoverPath, parseHlsPath, rewritePlaylistUris } from '../worker.js';
 
 test('SQ grant only reaches the 128k variant', () => {
   assert.equal(fileAllowed('SQ', 'stream_0.m3u8'), true);
@@ -207,4 +207,72 @@ test('matching if-none-match is 304 without a body', async () => {
   const res = await handler.fetch(req, testEnv());
   assert.equal(res.status, 304);
   assert.equal((await res.arrayBuffer()).byteLength, 0);
+});
+
+// ---- Playlist covers (unsigned, shape-pinned) ----
+
+const COVER_UUID = '11111111-2222-3333-4444-555555555555';
+
+function coverKey(sha) {
+  return `covers/playlists/${COVER_UUID}/${sha}.jpg`;
+}
+
+function coverEnv(sha, bytes) {
+  const env = testEnv();
+  env.HLS_BUCKET = mockBucket([
+    [coverKey(sha), { bytes, etag: 'etag-cover', uploaded: UPLOADED, contentType: 'image/jpeg' }],
+  ]);
+  return env;
+}
+
+test('parseCoverPath pins the public cover shape', () => {
+  const sha = 'a'.repeat(64);
+  assert.deepEqual(parseCoverPath(`/local-hls/${coverKey(sha)}`), { key: coverKey(sha) });
+  assert.equal(parseCoverPath('/local-hls/hls/abc/master.m3u8'), null);
+  assert.equal(parseCoverPath(`/local-hls/covers/playlists/${COVER_UUID}/${sha}.png`), null);
+  assert.equal(parseCoverPath(`/local-hls/covers/playlists/not-a-uuid/${sha}.jpg`), null);
+  assert.equal(parseCoverPath(`/local-hls/covers/playlists/${COVER_UUID}/short.jpg`), null);
+  assert.equal(parseCoverPath(`/local-hls/covers/playlists/${COVER_UUID}/../${sha}.jpg`), null);
+  assert.equal(parseCoverPath(`/local-hls/covers/playlists/${COVER_UUID}/${sha}.jpg/extra`), null);
+});
+
+test('playlist cover serves unsigned with immutable cache', async () => {
+  const sha = 'b'.repeat(64);
+  const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+  const res = await handler.fetch(
+    new Request(`https://avibemusic.com/local-hls/${coverKey(sha)}`),
+    coverEnv(sha, bytes),
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'image/jpeg');
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+  assert.equal(res.headers.get('access-control-allow-origin'), '*');
+  assert.deepEqual(new Uint8Array(await res.arrayBuffer()), bytes);
+});
+
+test('cover HEAD returns headers with an empty body', async () => {
+  const sha = 'b'.repeat(64);
+  const res = await handler.fetch(
+    new Request(`https://avibemusic.com/local-hls/${coverKey(sha)}`, { method: 'HEAD' }),
+    coverEnv(sha, new Uint8Array(512)),
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-length'), '512');
+  assert.equal((await res.arrayBuffer()).byteLength, 0);
+});
+
+test('missing cover is 404 without a signature', async () => {
+  const res = await handler.fetch(
+    new Request(`https://avibemusic.com/local-hls/${coverKey('c'.repeat(64))}`),
+    testEnv(),
+  );
+  assert.equal(res.status, 404);
+});
+
+test('cover-shaped path with wrong extension stays behind the gate', async () => {
+  const res = await handler.fetch(
+    new Request(`https://avibemusic.com/local-hls/covers/playlists/${COVER_UUID}/${'d'.repeat(64)}.png`),
+    testEnv(),
+  );
+  assert.equal(res.status, 403);
 });

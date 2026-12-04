@@ -63,7 +63,7 @@ func New(repos *repository.Repos, st storage.Storage, buckets storage.Buckets, c
 		Finalize:      &FinalizeService{repos: repos, stagingBucket: buckets.Staging, hlsBucket: buckets.PublicHLS},
 		Review:        &ReviewService{repos: repos},
 		Disputes:      disputes,
-		Playlists:     &PlaylistService{repos: repos},
+		Playlists:     &PlaylistService{repos: repos, storage: st, coversBucket: buckets.PublicHLS},
 		Engagement:    &EngagementService{repos: repos},
 		Comments:      NewCommentService(repos),
 		StudioTracks:  NewStudioTrackService(repos, disputes),

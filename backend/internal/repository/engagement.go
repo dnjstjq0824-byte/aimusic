@@ -15,17 +15,29 @@ import (
 // PlaylistRepo accesses playlists and playlist_tracks.
 type PlaylistRepo struct{ db *sql.DB }
 
-const playlistColumns = `id::text, owner_user_id::text, title, short_id, slug, description, is_public, is_official_curation, created_at, updated_at`
+const playlistColumns = `id::text, owner_user_id::text, title, short_id, slug, description, is_public, is_official_curation, created_at, updated_at, cover_object_key`
 
 func scanPlaylist(row interface{ Scan(...any) error }) (*domain.Playlist, error) {
 	p := &domain.Playlist{}
-	var desc sql.NullString
-	err := row.Scan(&p.ID, &p.OwnerUserID, &p.Title, &p.ShortID, &p.Slug, &desc, &p.IsPublic, &p.IsOfficialCuration, &p.CreatedAt, &p.UpdatedAt)
+	var desc, cover sql.NullString
+	err := row.Scan(&p.ID, &p.OwnerUserID, &p.Title, &p.ShortID, &p.Slug, &desc, &p.IsPublic, &p.IsOfficialCuration, &p.CreatedAt, &p.UpdatedAt, &cover)
 	if err != nil {
 		return nil, err
 	}
 	p.Description = strPtr(desc)
+	setPlaylistCover(p, cover)
 	return p, nil
+}
+
+// setPlaylistCover fills the stored cover key and its public URL. Without
+// a configured public base the URL stays nil (client shows the mosaic).
+func setPlaylistCover(p *domain.Playlist, key sql.NullString) {
+	p.CoverObjectKey = strPtr(key)
+	if p.CoverObjectKey != nil {
+		if u := MediaURL(*p.CoverObjectKey); u != "" {
+			p.CoverURL = &u
+		}
+	}
 }
 
 func (r *PlaylistRepo) Create(ctx context.Context, ownerID, title string, description *string, isPublic bool) (*domain.Playlist, error) {
@@ -46,14 +58,14 @@ func (r *PlaylistRepo) CreateFull(ctx context.Context, ownerID, title string, de
 
 func (r *PlaylistRepo) GetByID(ctx context.Context, id string) (*domain.Playlist, error) {
 	p := &domain.Playlist{}
-	var desc, owner sql.NullString
+	var desc, owner, cover sql.NullString
 	err := r.db.QueryRowContext(ctx, `
 		SELECT p.id::text, p.owner_user_id::text, u.display_name, p.title, p.short_id, p.slug, p.description,
-			p.is_public, p.is_official_curation, p.created_at, p.updated_at
+			p.is_public, p.is_official_curation, p.created_at, p.updated_at, p.cover_object_key
 		FROM playlists p JOIN users u ON u.id = p.owner_user_id
 		WHERE p.id = $1::uuid`, id).Scan(
 		&p.ID, &p.OwnerUserID, &owner, &p.Title, &p.ShortID, &p.Slug, &desc,
-		&p.IsPublic, &p.IsOfficialCuration, &p.CreatedAt, &p.UpdatedAt)
+		&p.IsPublic, &p.IsOfficialCuration, &p.CreatedAt, &p.UpdatedAt, &cover)
 	if err == sql.ErrNoRows {
 		return nil, domain.ErrNotFound
 	}
@@ -61,6 +73,7 @@ func (r *PlaylistRepo) GetByID(ctx context.Context, id string) (*domain.Playlist
 		return nil, err
 	}
 	p.Description = strPtr(desc)
+	setPlaylistCover(p, cover)
 	if owner.Valid {
 		p.OwnerName = owner.String
 	}
@@ -141,7 +154,7 @@ func (r *PlaylistRepo) ListPublic(ctx context.Context, limit int) ([]*domain.Pla
 // ListPublicContaining returns discoverable playlists holding a track.
 func (r *PlaylistRepo) ListPublicContaining(ctx context.Context, trackID string) ([]*domain.Playlist, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT p.id::text, p.owner_user_id::text, p.title, p.short_id, p.slug, p.description, p.is_public, p.is_official_curation, p.created_at, p.updated_at
+		SELECT p.id::text, p.owner_user_id::text, p.title, p.short_id, p.slug, p.description, p.is_public, p.is_official_curation, p.created_at, p.updated_at, p.cover_object_key
 		FROM playlists p JOIN playlist_tracks pt ON pt.playlist_id = p.id
 		WHERE pt.track_id = $1::uuid AND (p.is_official_curation = TRUE OR p.is_public = TRUE)
 		ORDER BY p.created_at DESC`, trackID)
@@ -167,7 +180,7 @@ func (r *PlaylistRepo) ListPublicContaining(ctx context.Context, trackID string)
 func (r *PlaylistRepo) SavedPlaylists(ctx context.Context, userID string, limit int) ([]*domain.Playlist, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT playlists.id::text, playlists.owner_user_id::text, playlists.title, playlists.short_id, playlists.slug, playlists.description,
-			playlists.is_public, playlists.is_official_curation, playlists.created_at, playlists.updated_at
+			playlists.is_public, playlists.is_official_curation, playlists.created_at, playlists.updated_at, playlists.cover_object_key
 		FROM playlist_saves s JOIN playlists ON playlists.id = s.playlist_id
 		WHERE s.user_id = $1::uuid ORDER BY s.created_at DESC LIMIT $2`,
 		userID, clampLimit(limit, 20, 100))
@@ -207,6 +220,12 @@ func (r *PlaylistRepo) Update(ctx context.Context, id, title string, description
 // Delete removes a playlist and its entries via cascade.
 func (r *PlaylistRepo) Delete(ctx context.Context, id string) error {
 	_, err := r.db.ExecContext(ctx, `DELETE FROM playlists WHERE id = $1::uuid`, id)
+	return err
+}
+
+// SetCover stores (or, with nil, clears) the owner-uploaded cover key.
+func (r *PlaylistRepo) SetCover(ctx context.Context, id string, key *string) error {
+	_, err := r.db.ExecContext(ctx, `UPDATE playlists SET cover_object_key = $2 WHERE id = $1::uuid`, id, nullStr(key))
 	return err
 }
 

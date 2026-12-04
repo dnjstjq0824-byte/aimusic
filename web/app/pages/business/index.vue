@@ -33,7 +33,7 @@
       </div>
       <div v-if="samples.length > 0" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <UiCard v-for="pl in samples" :key="pl.id" class="group">
-          <CoverMosaic :seeds="sampleSeeds[pl.id] ?? [pl.id]" :title="pl.title" size="md" />
+          <CoverMosaic :seeds="sampleSeeds[pl.id] ?? [pl.id]" :src="pl.coverUrl ?? null" :title="pl.title" size="md" />
           <p class="mt-2 truncate text-xs font-bold text-white">{{ pl.title }}</p>
           <UiButton variant="secondary" size="sm" class="mt-2" full-width @click="playSample(pl.id)">
             {{ t('business.usePlay') }}

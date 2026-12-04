@@ -2,6 +2,7 @@
 package storage
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -34,6 +35,9 @@ type Storage interface {
 	// of the object) and reports the object total; the caller closes it.
 	OpenRange(ctx context.Context, bucket, key string, offset, length int64) (io.ReadCloser, int64, error)
 	Delete(ctx context.Context, bucket, key string) error
+	// Put stores a small object server-side (covers); contentType and
+	// cacheControl become the object's served headers.
+	Put(ctx context.Context, bucket, key string, body []byte, contentType, cacheControl string) error
 	// ListPrefix returns every key under prefix (directory-style listing).
 	ListPrefix(ctx context.Context, bucket, prefix string) ([]string, error)
 	// DeletePrefix removes every object under prefix; empty result is success.
@@ -282,6 +286,37 @@ func (s *S3Compat) Delete(ctx context.Context, bucket, key string) error {
 		return nil
 	}
 	return fmt.Errorf("delete %s/%s: unexpected status %d", bucket, key, resp.StatusCode)
+}
+
+// Put uploads body through a presigned PUT on the internal endpoint.
+// Content-Type / Cache-Control are plain (unsigned) headers, which S3 and R2
+// store as object metadata and replay on GET.
+func (s *S3Compat) Put(ctx context.Context, bucket, key string, body []byte, contentType, cacheControl string) error {
+	signed, err := s.presign("PUT", bucket, key, 5*time.Minute)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, signed, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.ContentLength = int64(len(body))
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	if cacheControl != "" {
+		req.Header.Set("Cache-Control", cacheControl)
+	}
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, resp.Body)
+	if resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusCreated || resp.StatusCode == http.StatusNoContent {
+		return nil
+	}
+	return fmt.Errorf("put %s/%s: unexpected status %d", bucket, key, resp.StatusCode)
 }
 
 // listBucketResult mirrors the S3 ListObjectsV2 XML envelope.

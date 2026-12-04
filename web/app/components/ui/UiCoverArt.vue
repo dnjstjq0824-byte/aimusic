@@ -14,7 +14,7 @@
       :loading="eager ? 'eager' : 'lazy'"
       decoding="async"
       class="absolute inset-0 h-full w-full object-cover"
-      :style="{ filter: `hue-rotate(${hueShift}deg) saturate(1.1)` }"
+      :style="imgStyle"
     >
     <div class="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" aria-hidden="true" />
     <span
@@ -63,6 +63,8 @@ import { computed } from 'vue';
 
 interface Props {
   seed: string;
+  /** Owner-uploaded artwork; skips the generative pool (and its tint). */
+  image?: string | null;
   title?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'fill';
   rounded?: 'md' | 'lg' | 'xl';
@@ -71,6 +73,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  image: null,
   title: 'AVIBE',
   size: 'md',
   rounded: 'lg',
@@ -106,7 +109,10 @@ const badgeClass = computed(() =>
 );
 
 const hash = computed(() => seedHash(props.seed));
-const src = computed(() => COVER_POOL[hash.value % COVER_POOL.length] as string);
+const src = computed(() => props.image ?? (COVER_POOL[hash.value % COVER_POOL.length] as string));
 // Second-order variation so two seeds on the same photo still differ.
 const hueShift = computed(() => ((hash.value >>> 8) % 7) * 18 - 54);
+const imgStyle = computed(() =>
+  props.image ? {} : { filter: `hue-rotate(${hueShift.value}deg) saturate(1.1)` },
+);
 </script>

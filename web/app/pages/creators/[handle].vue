@@ -73,7 +73,7 @@
             :to="localePath({ name: 'playlist-detail', params: { id: detailParam(pl) } })"
             class="group"
           >
-            <CoverMosaic :seeds="pl.coverSeeds?.length ? pl.coverSeeds : [pl.id]" :title="pl.title" size="md" />
+            <CoverMosaic :seeds="pl.coverSeeds?.length ? pl.coverSeeds : [pl.id]" :src="pl.coverUrl ?? null" :title="pl.title" size="md" />
             <span class="mt-1.5 block truncate text-xs font-bold text-white group-hover:text-brand-400">{{ pl.title }}</span>
             <span class="block text-caption text-text-muted">{{ t('playlist.metaTracks', { count: fmt.number(pl.trackCount ?? 0) }) }}</span>
           </RouterLink>

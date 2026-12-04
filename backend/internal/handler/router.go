@@ -212,6 +212,8 @@ func SetupRouter(d *Deps) *gin.Engine {
 	playlists.DELETE("/:id/tracks/:trackId", playlistH.RemoveTrack)
 	playlists.PUT("/:id/reorder", playlistH.Reorder)
 	playlists.PUT("/:id/tracks/reorder", playlistH.Reorder)
+	playlists.PUT("/:id/cover", playlistH.UploadCover)
+	playlists.DELETE("/:id/cover", playlistH.DeleteCover)
 	playlists.POST("/:id/save", engageH.SavePlaylist)
 	playlists.DELETE("/:id/save", engageH.UnsavePlaylist)
 	playlists.GET("/:id/save", engageH.SaveState)
