@@ -7,6 +7,7 @@ authoritative; this file only indexes them.
 
 | Piece | Code | Notes |
 |---|---|---|
+| Host | `deploy/common.sh` | GCP Compute Engine VM `avibe-prod` (asia-northeast3-a, static IP `avibe-prod-ip`) since 2026-12-02; stack in `/opt/avibe` (docker compose). Reached only through the Cloudflare tunnel publicly. The former Vultr VPS is retired. |
 | API | `backend/cmd/api` | Stateless; scale horizontally. Boot refuses prod without secrets (`Config.Validate`). |
 | Worker | `backend/cmd/worker` | Transcode queue + generation loop (WI-03) + dispute-SLA sweeper + stuck-job reaper. Run ≥1; sweepers are idempotent. |
 | Postgres | self-hosted `postgres:16` container | Migrations via `cmd/migrate` journal. Check: `docker exec avibe-prod-postgres pg_isready`. |
@@ -82,11 +83,26 @@ bash deploy/rollout-web.sh rollback        # previous image + wrangler rollback
 ```
 
 Preconditions (checked, not assumed): clean tree, docker daemon,
-`wrangler whoami` on the avibemusic.com account, local
-`avibe-prod-web:$REV` (`REV` = last commit touching `web/`), and the
-prod `avibe-prod-web` container reachable. The previous prod image ID
-is recorded in `deploy/.web-prev-image` (git-ignored, per operator)
-before the swap; rollback re-tags it `:latest` and recreates `web`.
+`wrangler whoami` on the avibemusic.com account, and the prod
+`avibe-prod-web` container reachable. `avibe-prod-web:$REV` (`REV` = last
+commit touching `web/`) is built from the committed tree when missing.
+The previous prod image ID is recorded in `deploy/.web-prev-image`
+(git-ignored, per operator) and tagged `avibe-prod-web:prev-<id>` on the
+VM before the swap; rollback re-tags it `:latest` and recreates `web`.
+
+Remote access (`deploy/common.sh`): `gcloud` resolves the VM address,
+then plain OpenSSH runs the steps as root (`sudo -n`) with
+`~/.ssh/google_compute_engine`. One-time operator setup: `gcloud auth
+login` and one `gcloud compute ssh avibe-prod --zone asia-northeast3-a`
+(creates and registers the key). The first scripted run pins the VM host
+key, read through that authenticated gcloud channel, in
+`deploy/.gcp_known_hosts` (git-ignored); later runs verify it strictly. If
+the VM is rebuilt, delete that file only after confirming the change.
+
+G-2 confirmation: an interactive run asks for a typed `YES`. A
+non-interactive run the PO asked for passes the exact action label, e.g.
+`PROD_CONFIRM="ship web 7429238" bash deploy/rollout-web.sh web`; a label
+for another action or revision aborts.
 
 ## 5. Daily operations
 
@@ -123,10 +139,12 @@ before the swap; rollback re-tags it `:latest` and recreates `web`.
 
 ## 8. Backups
 
-- Postgres: VPS-local dumps + off-site R2 copy (WI-N3), not managed PITR.
+- Postgres: VM-local dumps + off-site R2 copy (WI-N3), not managed PITR.
   `/opt/avibe/backup-db.sh` (source of truth: `deploy/backup-db.sh`;
-  prod install is G-2) runs daily at 03:30 KST via root crontab
-  (`30 18 * * *`): `pg_dump` + gzip → `/opt/avibe/backups/avibe-<UTC>.sql.gz`
+  prod install is G-2) runs daily at 03:30 KST from
+  `/etc/cron.d/avibe-backup` (`deploy/avibe-backup.cron`, `30 18 * * *`
+  as root) through `/opt/avibe/backup-cron.sh` (`deploy/backup-cron.sh`):
+  `pg_dump` + gzip → `/opt/avibe/backups/avibe-<UTC>.sql.gz`
   (14-day local retention), then upload to the private bucket
   `R2_DB_BACKUP_BUCKET` (`avibe-db-backups`) with a size check. Upload
   failure exits non-zero (cron log catches it). RPO ≤24h. Every deploy
@@ -136,14 +154,15 @@ before the swap; rollback re-tags it `:latest` and recreates `web`.
   account. It uses the same R2 key as the media buckets: no backup-only
   key exists yet, and a bucket-scoped key can only be issued in the
   dashboard.
-- Cron environment: cron does not source `/opt/avibe/.env`. The root
-  crontab therefore carries `R2_DB_BACKUP_BUCKET`, `R2_ENDPOINT`,
-  `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` as env lines above the
-  `30 18 * * *` entry. `deploy/rollout-redesign.sh vps` checks for the
-  `R2_DB_BACKUP_BUCKET=` line and keeps these lines when it rewrites the
-  crontab. `.env` also lists the bucket name for reference.
-- Verify: `crontab -l` (mask the key lines before pasting them anywhere),
-  then `tail /opt/avibe/backups/backup.log`. Every run must end with
+- Cron environment: cron does not source `/opt/avibe/.env` by itself, so
+  `backup-cron.sh` sources it (`set -a`) and then execs `backup-db.sh`.
+  `R2_DB_BACKUP_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and
+  `R2_SECRET_ACCESS_KEY` therefore live only in `.env`; no crontab holds
+  secrets. `deploy/rollout-redesign.sh vps` reinstalls the three files
+  from the repo and warns if `R2_DB_BACKUP_BUCKET` is missing from `.env`
+  or a legacy root-crontab backup line exists (it would run twice).
+- Verify: `cat /etc/cron.d/avibe-backup`, then
+  `sudo tail /var/log/avibe-backup.log`. Every run must end with
   `upload ok (..., size verified)`. A run that logs
   `WARN: R2_DB_BACKUP_BUCKET unset` is a local-only backup.
 - R2 retention: lifecycle rule `expire-30d` on the backup bucket deletes
@@ -151,7 +170,7 @@ before the swap; rollback re-tags it `:latest` and recreates `web`.
   days. It was set with `npx wrangler r2 bucket lifecycle add
   avibe-db-backups expire-30d --expire-days 30 --abort-multipart-days 7`.
   Check it with `npx wrangler r2 bucket lifecycle list avibe-db-backups`.
-  The VPS still keeps 14 days of local dumps.
+  The VM still keeps 14 days of local dumps.
 - Restore (rehearsed 2026-11-12, WI-D2): dump → scratch DB → compare →
   drop. Prod is never written during rehearsal:
   ```sh
@@ -219,11 +238,12 @@ before the swap; rollback re-tags it `:latest` and recreates `web`.
 - Secrets live in `/opt/avibe/.env` (mode 600), not a manager. Rotate
   JWT/HLS/OAuth/Toss/R2 on personnel change — rotation revokes sessions
   via `token_version` bump per user or re-issue.
-- R2 key rotation has two copies to update: `/opt/avibe/.env`, then
-  recreate api and worker, and the `R2_*` env lines in the root crontab.
-  The crontab carries a copy because of the backup cron (§8). Run
-  `/opt/avibe/backup-db.sh` once afterwards and confirm the log line
-  `upload ok`.
+- R2 key rotation: `/opt/avibe/.env` is the only copy
+  (`scripts/r2-env-append.ps1` rewrites the five media keys and keeps
+  `R2_DB_BACKUP_BUCKET`), then recreate api and worker. The backup cron
+  reads `.env` through `backup-cron.sh` (§8). Run
+  `sudo /opt/avibe/backup-cron.sh` once afterwards and confirm the log
+  line `upload ok`.
 
 ## 9. Uptime monitor (WI-D2, O-04)
 

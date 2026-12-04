@@ -9,12 +9,16 @@
 #   bash deploy/rollout-redesign.sh rollback # previous backend + configs, web stopped
 #   bash deploy/rollout-redesign.sh --dry-run vps|worker|smoke|rollback  # print the plan only
 #
+# Target: the GCP VM in deploy/common.sh (since 2026-12-02).
+#
 # Prerequisites done once by the operator:
 #   - DNS: web.avibemusic.com -> tunnel `avibe` (cloudflared tunnel route dns ...)
 #   - npx wrangler login with the avibemusic.com account
+#   - gcloud auth login + one `gcloud compute ssh avibe-prod ...`
 #
 # NEVER runs against prod without PO approval (G-2): mutating steps ask for
-# a typed YES, and --dry-run prints every remote command without executing it.
+# a typed YES (or PROD_CONFIRM="<label>" for a PO-requested non-interactive
+# run), and --dry-run prints every remote command without executing it.
 set -euo pipefail
 
 # shellcheck source=common.sh
@@ -28,60 +32,42 @@ DRY=0
 
 if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
 
-build_web_image() {
-  if [ "$DRY" -eq 1 ]; then
-    echo "[dry-run] build $WEB_IMAGE avibe-prod-web:$REV from committed web/ (linux/amd64)"
-    return 0
-  fi
-  # Build from the committed tree only (no local node_modules/.output leak).
-  local ctx; ctx=$(mktemp -d)
-  git -c core.autocrlf=false archive HEAD web | tar -x -C "$ctx" --strip-components=1
-  docker build --platform linux/amd64 -t "$WEB_IMAGE" -t "avibe-prod-web:$REV" "$ctx"
-  rm -rf "$ctx"
-}
-
 case "${1:-}" in
 vps)
   say "0. Preconditions"
   git diff --quiet || precheck "working tree has uncommitted changes"
   ssh_run 'docker ps --format "{{.Names}}" | grep -q avibe-prod-api'
-  docker image inspect "avibe-prod-web:$REV" >/dev/null 2>&1 || build_web_image
+  docker image inspect "avibe-prod-web:$REV" >/dev/null 2>&1 || build_web_image "$REV"
   confirm "redesign vps rollout"
 
   say "1. DB backup now"
-  ssh_run '/opt/avibe/backup-db.sh && ls -lt /opt/avibe/backups | sed -n 2p'
+  ssh_run '/opt/avibe/backup-cron.sh && ls -lt /opt/avibe/backups | sed -n 2p'
 
-  say "1b. Install WI-N3 off-site backup script (repo copy is source of truth)"
-  ssh_run "set -e; cd /opt/avibe; [ -f backup-db.sh ] && cp -p backup-db.sh backup-db.sh.bak-rollout-$TS || true"
-  if [ "$DRY" -eq 1 ]; then
-    echo "[dry-run] ship HEAD:deploy/backup-db.sh to /opt/avibe/backup-db.sh (chmod 700), ensure cron, warn unless R2 vars reach cron"
-  else
-    git -c core.autocrlf=false show HEAD:deploy/backup-db.sh | "${SSH[@]}" 'cat > /opt/avibe/backup-db.sh'
-  fi
-  ssh_run "set -e; chmod 700 /opt/avibe/backup-db.sh; ( crontab -l 2>/dev/null | grep -v backup-db.sh || true; echo '30 18 * * * /opt/avibe/backup-db.sh >> /opt/avibe/backups/backup.log 2>&1' ) | crontab -; if crontab -l 2>/dev/null | grep -q '^R2_DB_BACKUP_BUCKET='; then echo 'off-site: R2 vars present in crontab'; else echo 'WARN: R2 vars not in root crontab - backups stay local-only until PO adds them (see deploy/.env.prod.example)'; fi"
+  say "1b. Install backup script + cron (repo copies are source of truth)"
+  # GCP layout: /etc/cron.d/avibe-backup runs backup-cron.sh, which sources
+  # /opt/avibe/.env for R2_* (no secrets in any crontab).
+  ssh_run "set -e; cd /opt/avibe; for f in backup-db.sh backup-cron.sh; do [ -f \$f ] && cp -p \$f \$f.bak-rollout-$TS || true; done"
+  git -c core.autocrlf=false show HEAD:deploy/backup-db.sh | ssh_pipe 'cat > /opt/avibe/backup-db.sh'
+  git -c core.autocrlf=false show HEAD:deploy/backup-cron.sh | ssh_pipe 'cat > /opt/avibe/backup-cron.sh'
+  git -c core.autocrlf=false show HEAD:deploy/avibe-backup.cron | ssh_pipe 'cat > /etc/cron.d/avibe-backup'
+  ssh_run "set -e; chmod 700 /opt/avibe/backup-db.sh; chmod 755 /opt/avibe/backup-cron.sh; chmod 644 /etc/cron.d/avibe-backup; if crontab -l 2>/dev/null | grep -q backup-db.sh; then echo 'WARN: legacy root crontab backup line present (would run twice) - remove it'; fi; if grep -q '^R2_DB_BACKUP_BUCKET=.' /opt/avibe/.env; then echo 'off-site: R2 vars present in .env'; else echo 'WARN: R2_DB_BACKUP_BUCKET missing in /opt/avibe/.env - backups stay local-only'; fi"
 
   say "2. Ship backend source (previous kept as backend.prev-$TS)"
-  if [ "$DRY" -eq 1 ]; then
-    echo "[dry-run] git archive HEAD backend | ssh $VPS '... tar -x ... mv backend backend.prev-$TS ...'"
-  else
-    git -c core.autocrlf=false archive HEAD backend | "${SSH[@]}" "set -e; cd /opt/avibe; rm -rf backend.new; mkdir backend.new; tar -x -C backend.new --strip-components=1; mv backend backend.prev-$TS; mv backend.new backend"
-  fi
+  git -c core.autocrlf=false archive HEAD backend | ssh_pipe "set -e; cd /opt/avibe; rm -rf backend.new; mkdir backend.new; tar -x -C backend.new --strip-components=1; mv backend backend.prev-$TS; mv backend.new backend"
 
   say "3. Compose + tunnel config (backups *.bak-rollout-$TS)"
   ssh_run "set -e; cd /opt/avibe; cp -p .env .env.bak-rollout-$TS; cp -p docker-compose.prod.yml docker-compose.prod.yml.bak-rollout-$TS; cp -p cloudflared/config.yml cloudflared/config.yml.bak-rollout-$TS"
-  if [ "$DRY" -eq 1 ]; then
-    echo "[dry-run] ship HEAD:docker-compose.prod.yml + HEAD:deploy/cloudflared-config.yml to VPS, validate ingress"
-  else
-    git -c core.autocrlf=false show HEAD:docker-compose.prod.yml | "${SSH[@]}" 'cat > /opt/avibe/docker-compose.prod.yml'
-    git -c core.autocrlf=false show HEAD:deploy/cloudflared-config.yml | "${SSH[@]}" 'cat > /opt/avibe/cloudflared/config.yml'
-  fi
+  git -c core.autocrlf=false show HEAD:docker-compose.prod.yml | ssh_pipe 'cat > /opt/avibe/docker-compose.prod.yml'
+  git -c core.autocrlf=false show HEAD:deploy/cloudflared-config.yml | ssh_pipe 'cat > /opt/avibe/cloudflared/config.yml'
+
   ssh_run 'docker run --rm -v /opt/avibe/cloudflared:/etc/cloudflared:ro cloudflare/cloudflared:2026.10.7 --config /etc/cloudflared/config.yml tunnel ingress validate'
 
   say "4. Ship web image ($REV)"
+  ssh_run 'id=$(docker inspect avibe-prod-web --format "{{.Image}}" 2>/dev/null) && docker tag "$id" "avibe-prod-web:prev-$(echo "$id" | cut -d: -f2 | cut -c1-12)" || true'
   if [ "$DRY" -eq 1 ]; then
-    echo "[dry-run] docker save $WEB_IMAGE avibe-prod-web:$REV | gzip | ssh $VPS 'gunzip | docker load'"
+    echo "[dry-run] docker save avibe-prod-web:$REV | gzip | ssh $VPS (root) 'gunzip | docker load && docker tag avibe-prod-web:$REV $WEB_IMAGE'"
   else
-    docker save "$WEB_IMAGE" "avibe-prod-web:$REV" | gzip -1 | "${SSH[@]}" 'gunzip | docker load'
+    docker save "avibe-prod-web:$REV" | gzip -1 | ssh_pipe "gunzip | docker load && docker tag avibe-prod-web:$REV $WEB_IMAGE"
   fi
 
   say "5. Build api, migrate, restart api/worker/web/cloudflared"
@@ -109,6 +95,7 @@ worker)
   npx wrangler whoami 2>/dev/null | grep -q "$CF_ACCOUNT" || { echo "run: npx wrangler login  (avibemusic.com account)"; exit 1; }
   docker image inspect "avibe-prod-web:$REV" >/dev/null || { echo "build/ship the web image first (vps step)"; exit 1; }
   confirm "worker deploy"
+  CLOUDFLARE_ACCOUNT_ID="$CF_ACCOUNT"; export CLOUDFLARE_ACCOUNT_ID
   rm -rf deploy/web-public
   cid=$(docker create "avibe-prod-web:$REV")
   docker cp "$cid:/app/public" deploy/web-public
