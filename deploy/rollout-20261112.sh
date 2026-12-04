@@ -22,6 +22,9 @@ TS=$(date -u +%Y%m%d-%H%M%S)
 DRY=0
 
 if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
+# Retired: written for the Vultr VPS layout (root crontab backups, root SSH).
+# Prod moved to the GCP VM on 2026-12-02; only the dry-run plan is allowed.
+[ "$DRY" -eq 1 ] || { echo "rollout-20261112.sh is historical (pre-GCP layout); use rollout-web.sh / rollout-redesign.sh"; exit 1; }
 
 RESUME5=0
 [[ "${1:-}" == "--resume-at-5" ]] && RESUME5=1
@@ -74,7 +77,7 @@ say "3. Ship backend source (previous kept as backend.prev-$TS)"
 if [ "$DRY" -eq 1 ]; then
   echo "[dry-run] git archive HEAD backend | ssh $VPS '... tar -x ... mv backend backend.prev-$TS ...'"
 else
-  git -c core.autocrlf=false archive HEAD backend | "${SSH[@]}" "set -e; cd /opt/avibe; rm -rf backend.new; mkdir backend.new; tar -x -C backend.new --strip-components=1; mv backend backend.prev-$TS; mv backend.new backend"
+  git -c core.autocrlf=false archive HEAD backend | ssh_pipe "set -e; cd /opt/avibe; rm -rf backend.new; mkdir backend.new; tar -x -C backend.new --strip-components=1; mv backend backend.prev-$TS; mv backend.new backend"
 fi
 
 say "4. Env + tunnel config (backups *.bak-rollout-$TS)"
@@ -87,7 +90,7 @@ ssh_run "set -e; cd /opt/avibe; cp -p .env .env.bak-rollout-$TS
 if [ "$DRY" -eq 1 ]; then
   echo "[dry-run] ship HEAD:deploy/cloudflared-config.yml to VPS, validate ingress"
 else
-  git -c core.autocrlf=false show HEAD:deploy/cloudflared-config.yml | "${SSH[@]}" 'cat > /opt/avibe/cloudflared/config.yml'
+  git -c core.autocrlf=false show HEAD:deploy/cloudflared-config.yml | ssh_pipe 'cat > /opt/avibe/cloudflared/config.yml'
 fi
 ssh_run 'docker run --rm -v /opt/avibe/cloudflared:/etc/cloudflared:ro cloudflare/cloudflared:2026.10.7 --config /etc/cloudflared/config.yml tunnel ingress validate'
 

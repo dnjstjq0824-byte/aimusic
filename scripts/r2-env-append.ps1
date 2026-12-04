@@ -1,13 +1,15 @@
-# One-shot PO helper (WI-D1): append R2 credentials to VPS /opt/avibe/.env.
+# One-shot PO helper (WI-D1): write R2 credentials into prod /opt/avibe/.env
+# (GCP VM since 2026-12-02; target identity mirrors deploy/common.sh).
 # Run once from the repo root after: git pull
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\r2-env-append.ps1
 # Values are read hidden, never printed, and scrubbed after use. Re-runnable.
 $ErrorActionPreference = 'Stop'
-$Key = "$HOME\.ssh\avibe_vultr"
-# Canonical prod target lives in deploy/common.sh; keep this default in sync.
-$Vps = 'root@158.247.219.159'
+# Canonical prod target lives in deploy/common.sh; keep these defaults in sync.
+$Project = 'project-807cb089-58d7-4357-87e'
+$Zone = 'asia-northeast3-a'
+$Instance = 'avibe-prod'
 
-if (-not (Test-Path $Key)) { Write-Host "NO-SSH-KEY: $Key"; exit 1 }
+if (-not (Get-Command gcloud -ErrorAction SilentlyContinue)) { Write-Host 'NO-GCLOUD (install Cloud SDK, then gcloud auth login)'; exit 1 }
 
 $endpoint = 'https://f5c363135efe9b22ca66eb39f2f8e1da.r2.cloudflarestorage.com'
 $kid = Read-Host 'R2_ACCESS_KEY_ID 붙여넣기'
@@ -27,8 +29,11 @@ try {
   $plain = $null
   $sec.Dispose()
 }
-scp -i $Key $tmp "${Vps}:/tmp/avibe-r2env"
+gcloud compute scp $tmp "${Instance}:/tmp/avibe-r2env" --zone $Zone --project $Project
 if (-not $?) { Remove-Item $tmp -Force; Write-Host 'SCP-FAILED'; exit 1 }
 Remove-Item $tmp -Force
-ssh -i $Key -o BatchMode=yes $Vps 'cp -p /opt/avibe/.env /opt/avibe/.env.bak-r2-pre && grep -v ^R2_ /opt/avibe/.env.bak-r2-pre > /opt/avibe/.env && cat /tmp/avibe-r2env >> /opt/avibe/.env && chmod 600 /opt/avibe/.env && rm -f /tmp/avibe-r2env && grep ^R2_ /opt/avibe/.env | cut -d= -f1'
-if ($?) { Write-Host 'ENV-OK (5 R2 lines above = success)' } else { Write-Host 'SSH-FAILED'; exit 1 }
+# Replace only the five keys written here. R2_DB_BACKUP_BUCKET (read by the
+# backup cron through deploy/backup-cron.sh) must survive a key rotation.
+$remote = 'chmod 600 /tmp/avibe-r2env && cp -p /opt/avibe/.env /opt/avibe/.env.bak-r2-pre && grep -vE "^R2_(ENDPOINT|ACCESS_KEY_ID|SECRET_ACCESS_KEY|STAGING_BUCKET|PUBLIC_HLS_BUCKET)=" /opt/avibe/.env.bak-r2-pre > /opt/avibe/.env && cat /tmp/avibe-r2env >> /opt/avibe/.env && chmod 600 /opt/avibe/.env && rm -f /tmp/avibe-r2env && grep ^R2_ /opt/avibe/.env | cut -d= -f1'
+gcloud compute ssh $Instance --zone $Zone --project $Project --command $remote
+if ($?) { Write-Host 'ENV-OK (R2 key names above; recreate api+worker to apply)' } else { Write-Host 'SSH-FAILED'; exit 1 }

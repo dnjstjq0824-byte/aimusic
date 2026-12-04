@@ -13,11 +13,17 @@
 # and web HTML disagree on /_nuxt hashes: the union of the old and new
 # /app/public ships to the Worker BEFORE the web container is swapped.
 #
+# Target: the GCP VM in deploy/common.sh (gcloud resolves it; plain ssh with
+# a pinned host key does the work).
+#
 # Prerequisites done once by the operator:
 #   - npx wrangler login with the avibemusic.com account
+#   - gcloud auth login + one `gcloud compute ssh avibe-prod ...` (creates
+#     ~/.ssh/google_compute_engine and registers it on the VM)
 #
-# NEVER runs against prod without PO approval (G-2). --dry-run prints
-# every remote command without executing it.
+# NEVER runs against prod without PO approval (G-2): a typed YES, or
+# PROD_CONFIRM="ship web <rev>" for a non-interactive run the PO asked for.
+# --dry-run prints every remote command without executing it.
 set -euo pipefail
 
 # shellcheck source=common.sh
@@ -26,7 +32,7 @@ COMPOSE="docker compose -f docker-compose.prod.yml"
 # Web image tag = last commit touching web/ (unrelated commits reuse it).
 REV=$(git log -1 --format=%h -- web)
 WEB_IMAGE=avibe-prod-web:latest
-PREV_FILE=deploy/.web-prev-image   # VPS image ID before the last web rollout (git-ignored)
+PREV_FILE=deploy/.web-prev-image   # prod image ID before the last web rollout (git-ignored)
 DRY=0
 
 if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
@@ -37,7 +43,7 @@ preconditions() {
   command -v docker >/dev/null || precheck "docker is required"
   docker info >/dev/null 2>&1 || precheck "docker daemon is not running"
   npx wrangler whoami 2>/dev/null | grep -q "$CF_ACCOUNT" || precheck "run: npx wrangler login  (avibemusic.com account)"
-  docker image inspect "avibe-prod-web:$REV" >/dev/null 2>&1 || precheck "missing local image avibe-prod-web:$REV (build it first)"
+  docker image inspect "avibe-prod-web:$REV" >/dev/null 2>&1 || build_web_image "$REV"
   ssh_run 'docker ps --format "{{.Names}}" | grep -q avibe-prod-web'
 }
 
@@ -72,20 +78,24 @@ build_union() {
 
 ship_and_swap() {
   confirm "ship web $REV"
+  CLOUDFLARE_ACCOUNT_ID="$CF_ACCOUNT"; export CLOUDFLARE_ACCOUNT_ID # wrangler login spans 2 accounts
   say "2. Worker deploy (union assets)"
   run npx wrangler deploy
 
   say "3. Record current prod web image, ship $REV"
   if [ "$DRY" -eq 0 ]; then
-    "${SSH[@]}" 'docker inspect avibe-prod-web --format "{{.Image}}"' >"$PREV_FILE"
+    ssh_run 'docker inspect avibe-prod-web --format "{{.Image}}"' >"$PREV_FILE"
     echo "previous prod image: $(cat "$PREV_FILE") -> $PREV_FILE"
   else
     echo "[dry-run] ssh $VPS docker inspect avibe-prod-web --format '{{.Image}}' >$PREV_FILE"
   fi
+  # Keep the outgoing image tagged on the VM: once :latest moves it would be
+  # dangling and a prune could delete the rollback target.
+  ssh_run 'set -e; id=$(docker inspect avibe-prod-web --format "{{.Image}}"); docker tag "$id" "avibe-prod-web:prev-$(echo "$id" | cut -d: -f2 | cut -c1-12)"; echo "rollback tag: avibe-prod-web:prev-$(echo "$id" | cut -d: -f2 | cut -c1-12)"'
   if [ "$DRY" -eq 1 ]; then
-    echo "[dry-run] docker save $WEB_IMAGE avibe-prod-web:$REV | gzip | ssh $VPS 'gunzip | docker load'"
+    echo "[dry-run] docker save avibe-prod-web:$REV | gzip | ssh $VPS (root) 'gunzip | docker load && docker tag avibe-prod-web:$REV $WEB_IMAGE'"
   else
-    docker save "$WEB_IMAGE" "avibe-prod-web:$REV" | gzip -1 | "${SSH[@]}" 'gunzip | docker load'
+    docker save "avibe-prod-web:$REV" | gzip -1 | ssh_pipe "gunzip | docker load && docker tag avibe-prod-web:$REV $WEB_IMAGE"
   fi
 
   say "4. Recreate web only"

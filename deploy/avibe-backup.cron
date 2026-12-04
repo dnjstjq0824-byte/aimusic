@@ -1,0 +1,1 @@
+30 18 * * * root /opt/avibe/backup-cron.sh >>/var/log/avibe-backup.log 2>&1

@@ -3,6 +3,8 @@
 # Shell/Python must stay LF everywhere (bash and POSIX tools choke on CRLF).
 *.sh text eol=lf
 *.py text eol=lf
+# cron.d entries are ignored by cron when they carry CR
+*.cron text eol=lf
 # Windows-only scripts keep CRLF.
 *.bat text eol=crlf
 *.ps1 text eol=crlf

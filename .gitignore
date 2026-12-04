@@ -114,3 +114,5 @@ docs/handoff/audit-dec02/evidence/*/*.png
 deploy/web-public/
 # Previous prod web image ID recorded by rollout-web.sh (per-operator state)
 deploy/.web-prev-image
+# Pinned GCP prod host key (deploy/common.sh remote_init)
+deploy/.gcp_known_hosts
