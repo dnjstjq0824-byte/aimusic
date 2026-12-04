@@ -19,7 +19,7 @@
         </div>
       </div>
       <p v-if="player.queue.length > 1" class="mb-2 text-caption text-text-muted">{{ t('player.queueHint') }}</p>
-      <ol v-if="player.orderedQueue.length > 0" class="flex-1 space-y-1 overflow-y-auto">
+      <ol v-if="player.orderedQueue.length > 0" class="flex-1 space-y-1 overflow-y-auto" data-reorder-group="queue">
         <li
           v-for="(track, i) in player.orderedQueue"
           :key="track.id"
@@ -27,16 +27,14 @@
           :class="[
             i === player.orderPos ? 'border-brand-500/30 bg-brand-950/60' : 'border-transparent bg-surface-2/60',
             dragOver === i && dragFrom !== null && dragFrom !== i ? '!border-brand-500/60' : '',
+            dragFrom === i ? 'opacity-50' : '',
           ]"
-          @dragover.prevent="dragOver = i"
-          @drop.prevent="onDrop(i)"
+          :data-reorder-index="i"
         >
           <span
-            class="cursor-grab select-none text-text-muted active:cursor-grabbing"
-            draggable="true"
+            class="-m-1 flex cursor-grab touch-none select-none p-1 text-text-muted active:cursor-grabbing"
             :aria-label="t('playlist.dragHandle', { title: track.title })"
-            @dragstart="dragFrom = i"
-            @dragend="dragFrom = null; dragOver = null"
+            @pointerdown="reorder.start(i, $event)"
           >
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <circle cx="9" cy="6" r="1.4" /><circle cx="15" cy="6" r="1.4" />
@@ -99,6 +97,7 @@
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { lockBodyScroll, trapTabIn, unlockBodyScroll } from '@/composables/useDialog';
 import { usePlayerStore } from '@/stores/playerStore';
+import { usePointerReorder } from '@/composables/usePointerReorder';
 import UiButton from '@/components/ui/UiButton.vue';
 import UiEmptyState from '@/components/ui/UiEmptyState.vue';
 
@@ -106,18 +105,12 @@ const emit = defineEmits<{ close: [] }>();
 const player = usePlayerStore();
 const { t } = useI18n();
 const panelRef = ref<HTMLElement | null>(null);
-const dragFrom = ref<number | null>(null);
-const dragOver = ref<number | null>(null);
+// Pointer-based drag (mouse + touch); HTML5 DnD never fires on touch.
+const reorder = usePointerReorder('queue', (from, to) => player.moveInQueue(from, to));
+const { dragFrom, dragOver } = reorder;
 
 function playAt(orderIndex: number): void {
   void player.playAt(orderIndex);
-}
-
-function onDrop(index: number): void {
-  const from = dragFrom.value;
-  dragFrom.value = null;
-  dragOver.value = null;
-  if (from !== null) player.moveInQueue(from, index);
 }
 
 function onKeydown(e: KeyboardEvent): void {

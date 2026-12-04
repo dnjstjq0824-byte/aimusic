@@ -75,7 +75,7 @@
             </template>
           </UiEmptyState>
         </div>
-        <ol v-else class="space-y-1">
+        <ol v-else class="space-y-1" data-reorder-group="playlist">
           <li
             v-for="(row, i) in rows"
             :key="row.trackId"
@@ -84,17 +84,14 @@
               dragOver === i && dragFrom !== null && dragFrom !== i ? 'border-brand-500/60 bg-brand-950/30' : 'border-transparent hover:border-surface-border hover:bg-surface-1',
               dragFrom === i ? 'opacity-50' : '',
             ]"
-            @dragover.prevent="ownerView && (dragOver = i)"
-            @dragleave="dragOver = dragOver === i ? null : dragOver"
-            @drop.prevent="ownerView && onDrop(i)"
+            :data-reorder-index="i"
           >
             <span
               v-if="ownerView"
-              class="flex cursor-grab touch-none select-none items-center text-text-muted active:cursor-grabbing"
-              draggable="true"
+              class="-m-1.5 flex cursor-grab touch-none select-none items-center p-1.5 text-text-muted active:cursor-grabbing"
+              :class="busyOrder ? 'pointer-events-none opacity-40' : ''"
               :aria-label="t('playlist.dragHandle', { title: row.track?.title ?? '' })"
-              @dragstart="onDragStart(i, $event)"
-              @dragend="dragFrom = null; dragOver = null"
+              @pointerdown="reorder.start(i, $event)"
             >
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <circle cx="9" cy="6" r="1.4" /><circle cx="15" cy="6" r="1.4" />
@@ -185,6 +182,7 @@ import { useToast } from '@/composables/useToast';
 import { useApiError } from '@/composables/useApiError';
 import { useFormat } from '@/composables/useFormat';
 import { usePublicSeo } from '@/composables/usePublicSeo';
+import { usePointerReorder } from '@/composables/usePointerReorder';
 import { fetchPublic } from '@/utils/publicApi';
 import {
   breadcrumbLd,
@@ -237,8 +235,6 @@ const editTitle = ref('');
 const editDescription = ref('');
 const editPublic = ref(false);
 const deleteOpen = ref(false);
-const dragFrom = ref<number | null>(null);
-const dragOver = ref<number | null>(null);
 
 const isOwner = computed(
   () => auth.isAuthenticated && !!playlist.value && playlist.value.ownerUserId === auth.userId,
@@ -576,22 +572,13 @@ async function moveTrack(index: number, delta: -1 | 1): Promise<void> {
   if (next) await commitOrder(next);
 }
 
-function onDragStart(index: number, e: DragEvent): void {
-  dragFrom.value = index;
-  if (e.dataTransfer) {
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', String(index));
-  }
-}
-
-async function onDrop(index: number): Promise<void> {
-  const from = dragFrom.value;
-  dragFrom.value = null;
-  dragOver.value = null;
-  if (from == null) return;
-  const next = moved(from, index);
-  if (next) await commitOrder(next);
-}
+// Pointer-based drag (mouse + touch); HTML5 DnD never fires on touch.
+const reorder = usePointerReorder('playlist', (from, to) => {
+  if (busyOrder.value) return;
+  const next = moved(from, to);
+  if (next) void commitOrder(next);
+});
+const { dragFrom, dragOver } = reorder;
 
 // Another surface (global add-to-playlist picker) changed this playlist:
 // the store already patched its entries; refresh header stats from it.
