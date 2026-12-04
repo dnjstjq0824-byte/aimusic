@@ -1,5 +1,9 @@
 <template>
-  <div class="pb-safe px-safe fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 border-t border-surface-border bg-surface-1/95 backdrop-blur-2xl shadow-2xl transition-all sm:px-6 sm:pt-2.5 lg:bottom-0">
+  <div
+    class="pb-safe px-safe fixed inset-x-0 z-40 border-t border-surface-border bg-surface-1/95 backdrop-blur-2xl shadow-2xl transition-all sm:px-6 sm:pt-2.5"
+    :class="aboveTabBar ? 'bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0' : 'bottom-0'"
+    data-testid="global-player-bar"
+  >
     <!-- Notice strip if tracks were skipped -->
     <div v-if="player.skippedIds.length > 0" class="mx-auto max-w-7xl pb-1.5 text-center text-caption text-accent-amber font-medium" role="status">
       {{ t('player.skipped', { count: player.skippedIds.length }) }}
@@ -258,6 +262,14 @@ const localePath = useLocalePath();
 const player = usePlayerStore();
 const actions = useTrackActions();
 const { t } = useI18n();
+
+withDefaults(
+  defineProps<{
+    /** Below lg the listener layout shows a tab bar; sit on top of it. */
+    aboveTabBar?: boolean;
+  }>(),
+  { aboveTabBar: true },
+);
 
 defineEmits<{
   (e: 'toggle-queue' | 'expand'): void;

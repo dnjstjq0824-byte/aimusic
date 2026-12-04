@@ -13,7 +13,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
+// useRoute: Nuxt's page-scoped auto-import (vue-router's flips before unmount).
 import { fetchPublic } from '@/utils/publicApi';
 import { usePublicSeo } from '@/composables/usePublicSeo';
 import { tagDisplayName } from '@/utils/tags';

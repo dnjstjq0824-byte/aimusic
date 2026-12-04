@@ -611,6 +611,44 @@ async function sStudio(page) {
   return 'studio dashboard/catalog/upload ok';
 }
 
+// Playback carried into the studio keeps its controls (console layout has a
+// player bar flush with the viewport bottom: no tab bar there).
+async function sStudioPlayer(page) {
+  await gotoIdle(page, `/tracks/${auth.ids.track}`);
+  await page.getByRole('button', { name: L.track.playNow }).first().click();
+  const bar = page.getByTestId('global-player-bar');
+  await expectVisible(bar, 'player bar on track page');
+  // Client-side hop keeps the live session (same as clicking a studio link).
+  await page.evaluate(() => window.useNuxtApp?.().$router.push('/studio'));
+  await page.waitForURL(/\/studio$/, { timeout: 10000 });
+  await expectVisible(page.getByRole('heading', { level: 1 }).first(), 'studio h1');
+  await expectVisible(bar, 'player bar in studio');
+  const box = await bar.boundingBox();
+  const vh = page.viewportSize().height;
+  if (!box || Math.abs(box.y + box.height - vh) > 1) {
+    throw new Error(`bar not flush with bottom (y=${box?.y} h=${box?.height} vh=${vh})`);
+  }
+  // Toggle play/pause from the studio bar.
+  const toggle = bar.getByRole('button', { name: new RegExp(`^(${L.player.play}|${L.player.pause})$`) }).locator('visible=true').first();
+  await toggle.click();
+  await page.waitForTimeout(400);
+  // Queue drawer opens from the studio bar.
+  await bar.getByRole('button', { name: /대기열|queue/i }).locator('visible=true').first().click();
+  await expectVisible(page.getByRole('dialog').first(), 'queue drawer in studio');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  // Full reload: the paused session is restored and the bar still shows.
+  await gotoIdle(page, '/studio/catalog');
+  await expectVisible(bar, 'player bar after reload');
+  // The footer's last line is not hidden behind the bar.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(300);
+  const footerBottom = await page.locator('footer').last().evaluate((f) => f.getBoundingClientRect().bottom);
+  const barTop = (await bar.boundingBox()).y;
+  if (footerBottom > barTop + 1) throw new Error(`footer hidden behind bar (${footerBottom} > ${barTop})`);
+  return 'track -> studio keeps bar (flush bottom), toggle + queue, restore after reload, footer clear';
+}
+
 // ---------------- runner ----------------
 const PLAN = [
   ['guest', 'home-search', sHomeSearch],
@@ -639,11 +677,19 @@ const PLAN = [
   ['admin', 'admin-users', sAdminUsers],
   ['admin', 'inquiry-roundtrip', sInquiryRoundtrip],
   ['creator', 'studio', sStudio],
+  ['creator', 'studio-player', sStudioPlayer],
 ];
+
+// AUDIT_STEPS=studio,studio-player runs a subset by step name.
+const onlySteps = (process.env.AUDIT_STEPS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+const ACTIVE_PLAN = PLAN.filter(([, name]) => onlySteps.length === 0 || onlySteps.includes(name));
 
 const browser = await chromium.launch({ executablePath: chromeExe() });
 for (const [vk, vp] of Object.entries(ACTIVE_VPS)) {
-  for (const [role, name, fn] of PLAN) {
+  for (const [role, name, fn] of ACTIVE_PLAN) {
     // eslint-disable-next-line no-await-in-loop
     await runStep(browser, vk, vp, role, name, (p, b) => fn(p, b, vk));
   }
